@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>招聘任务</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    :root {
+      /* Carbon palette — matches parent app globals.css */
+      --bg-primary: #181818;
+      --bg-secondary: #1B1B1F;
+      --bg-tertiary: #252528;
+      --bg-elevated: #2E2E33;
+      --text-primary: #E8E8EC;
+      --text-secondary: #A2A2B2;
+      --text-muted: #6E6E7E;
+      --text-faint: #484858;
+      --accent: #6EA8FE;
+      --accent-dim: rgba(110,168,254,0.10);
+      --accent-mid: rgba(110,168,254,0.25);
+      --accent-sky: #7DD3FC;
+      --green: #4ADE80;
+      --green-dim: rgba(74,222,128,0.10);
+      --amber: #FACC15;
+      --amber-dim: rgba(250,204,21,0.10);
+      --rose: #F87171;
+      --rose-dim: rgba(248,113,113,0.10);
+      --teal: #2DD4BF;
+      --teal-dim: rgba(45,212,191,0.10);
+      --border: #2A2A30;
+      --border-hover: #38383F;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+
+      /* Platform colors */
+      --boss-color: #3b82f6;
+      --zhilian-color: #22c55e;
+      --qiancheng-color: #f97316;
+      --purple: #A78BFA;
+      --purple-dim: rgba(167,139,250,0.10);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-size: 13px;
+      line-height: 1.6;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
+
+    /* ── Root Layout ── */
+    #app {
+      display: flex;
+      height: 100vh;
+    }
+
+    /* ── Left Panel ── */
+    .left-panel {
+      width: 280px;
+      flex-shrink: 0;
+      background: var(--bg-secondary);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Section: Positions ── */
+    /* flex:1 + min-height:0 让本区在岗位多时占据剩余高度并允许收缩，
+       从而使内部 .pos-list 能滚动（min-height:0 是 flex 子项可触发 overflow 的前提）。 */
+    .section-positions {
+      flex: 1 1 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-header {
+      flex-shrink: 0;
+      padding: 14px 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .section-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.02em;
+    }
+    .section-count {
+      font-size: 10px;
+      color: var(--text-muted);
+      background: var(--bg-tertiary);
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .pos-list {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 0 10px 10px;
+    }
+    .pos-card {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .pos-card::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: transparent;
+      border-radius: 0 2px 2px 0;
+      transition: background 0.2s;
+    }
+    .pos-card:hover {
+      border-color: var(--border-hover);
+      background: var(--bg-elevated);
+    }
+    .pos-card.active {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+    .pos-card.active::before {
+      background: var(--accent);
+    }
+    .pos-card.completed-flash {
+      animation: card-complete 1.5s ease-out;
+    }
+    @keyframes card-complete {
+      0% { box-shadow: 0 0 0 0 rgba(74,222,128,0.4); }
+      50% { box-shadow: 0 0 0 6px rgba(74,222,128,0.08); }
+      100% { box-shadow: none; }
+    }
+
+    .pos-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pos-title {
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--text-primary);
+      line-height: 1.4;
+    }
+    .pos-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 20px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .pos-status .dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+    }
+    .status-active { background: var(--accent-dim); color: var(--accent); }
+    .status-active .dot { background: var(--accent); animation: pulse-dot 2s infinite; }
+    .status-paused { background: var(--amber-dim); color: var(--amber); }
+    .status-paused .dot { background: var(--amber); }
+    .status-completed { background: var(--green-dim); color: var(--green); }
+    .status-completed .dot { background: var(--green); }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .pos-stats {
+      display: flex;
+      gap: 14px;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .pos-stat-value {
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+    }
+    .pos-progress {
+      margin-top: 8px;
+    }
+    .pos-progress-bar {
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .pos-progress-fill {
+      height: 100%;
+      border-radius: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-sky));
+      transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .pos-progress-fill.done {
+      background: linear-gradient(90deg, var(--green), var(--teal));
+    }
+
+    .pos-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .pos-btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+    .pos-btn:hover {
+      color: var(--accent);
+      border-color: var(--accent-mid);
+      background: var(--accent-dim);
+    }
+    .pos-btn.danger:hover {
+      color: var(--rose);
+      border-color: rgba(248,113,113,0.25);
+      background: var(--rose-dim);
+    }
+
+    /* Platform pills */
+    .platform-pills {
+      display: flex;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .platform-pill {
+      font-size: 9px;
+      padding: 1px 6px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+    .platform-pill.boss { background: rgba(59,130,246,0.15); color: var(--boss-color); }
+    .platform-pill.zhilian { background: rgba(34,197,94,0.15); color: var(--zhilian-color); }
+    .platform-pill.qiancheng { background: rgba(249,115,22,0.15); color: var(--qiancheng-color); }
+
+    /* ── Section: Requirements ── */
+    .section-requirements {
+      flex-shrink: 0;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .reqs-title {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+    .reqs-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .req-chip {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 20px;
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .reqs-empty {
+      font-size: 11px;
+      color: var(--text-faint);
+    }
+
+    /* ── Middle Panel ── */
+    .middle-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg-primary);
+      border-right: 1px solid var(--border);
+    }
+
+    /* Filter bar */
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-secondary);
+      flex-shrink: 0;
+    }
+    .filter-select {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      padding: 5px 10px;
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+      outline: none;
+      transition: all 0.15s;
+      min-width: 100px;
+    }
+    .filter-select:hover {
+      border-color: var(--border-hover);
+    }
+    .filter-select:focus {
+      border-color: var(--accent-mid);
+    }
+
+    /* Candidate grid */
+    .cand-grid {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+    }
+
+    /* Candidate card (shared styles for middle panel) */
+    .cand-card {
+      display: flex;
+      gap: 12px;
+      padding: 12px;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-bottom: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+    .cand-card:hover {
+      border-color: var(--border-hover);
+      background: var(--bg-elevated);
+      transform: translateY(-1px);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    }
+    .cand-card.selected {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+    .cand-avatar {
+      width: 36px; height: 36px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+    }
+    .cand-info { flex: 1; min-width: 0; }
+    .cand-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .cand-name {
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+    .cand-channel {
+      font-size: 9px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .channel-active { background: var(--accent-dim); color: var(--accent); }
+    .channel-passive { background: var(--purple-dim); color: var(--purple); }
+    .cand-meta {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .cand-meta span {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .cand-score-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      min-width: 30px;
+      text-align: center;
+    }
+    .score-high { color: var(--green); }
+    .score-mid { color: var(--amber); }
+    .score-low { color: var(--rose); }
+    .cand-skills {
+      display: flex;
+      gap: 4px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+    .cand-skill {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--bg-primary);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    /* Candidate status pill in card */
+    .cand-status-pill {
+      font-size: 9px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    /* Pending-message red dot on card (independent of status) */
+    .cand-pending-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--rose);
+      display: inline-block;
+      flex-shrink: 0;
+      box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.18);
+      cursor: help;
+    }
+    /* Pending-message banner in detail header */
+    .profile-pending-banner {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(244, 63, 94, 0.10);
+      color: var(--rose);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .profile-pending-banner .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--rose);
+      flex-shrink: 0;
+    }
+    .cand-no {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-right: 2px;
+    }
+    .cand-avatar-no {
+      background: var(--accent-dim) !important;
+      color: var(--accent) !important;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px !important;
+    }
+    .profile-avatar-no {
+      background: var(--accent-dim) !important;
+      color: var(--accent) !important;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 20px !important;
+    }
+
+    /* ── Right Panel: Detail ── */
+    .right-panel {
+      width: 340px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg-primary);
+    }
+
+    /* Empty state */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      padding: 40px;
+      text-align: center;
+    }
+    .empty-icon {
+      width: 56px; height: 56px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+    }
+    .empty-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+    .empty-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      max-width: 260px;
+      line-height: 1.6;
+    }
+
+    /* Detail content */
+    .detail-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+    }
+
+    /* Profile header */
+    .profile-header {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      margin-bottom: 24px;
+    }
+    .profile-avatar {
+      width: 52px; height: 52px;
+      border-radius: var(--radius-md);
+      background: var(--bg-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .profile-info { flex: 1; }
+    .profile-name {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .profile-score {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: var(--radius-sm);
+    }
+    .profile-score.high { background: var(--green-dim); color: var(--green); }
+    .profile-score.mid { background: var(--amber-dim); color: var(--amber); }
+    .profile-score.low { background: var(--rose-dim); color: var(--rose); }
+    .profile-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .profile-tag {
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .profile-tag-icon {
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+    .profile-close {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      width: 28px; height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+    .profile-close:hover {
+      color: var(--text-primary);
+      border-color: var(--border-hover);
+    }
+
+    /* Section */
+    .detail-section {
+      margin-bottom: 24px;
+    }
+    .detail-section-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .detail-section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* Match radar */
+    .match-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .match-item {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+    .match-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .match-item-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+    .match-item-score {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .match-bar {
+      height: 4px;
+      background: var(--bg-primary);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .match-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .match-fill.high { background: linear-gradient(90deg, var(--green), var(--teal)); }
+    .match-fill.mid { background: linear-gradient(90deg, var(--amber), #eab308); }
+    .match-fill.low { background: linear-gradient(90deg, var(--rose), #ef4444); }
+
+    /* AI Summary */
+    .ai-box {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      position: relative;
+      overflow: hidden;
+    }
+    .ai-box::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: linear-gradient(180deg, var(--accent), var(--accent-sky));
+      border-radius: 2px;
+    }
+    .ai-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+    .ai-text {
+      font-size: 12.5px;
+      line-height: 1.7;
+      color: var(--text-secondary);
+    }
+
+    /* Work history timeline */
+    .timeline {
+      position: relative;
+      padding-left: 20px;
+    }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 5px;
+      top: 6px;
+      bottom: 6px;
+      width: 1px;
+      background: var(--border-hover);
+    }
+    .timeline-item {
+      position: relative;
+      padding-bottom: 16px;
+    }
+    .timeline-item:last-child {
+      padding-bottom: 0;
+    }
+    .timeline-dot {
+      position: absolute;
+      left: -20px;
+      top: 5px;
+      width: 11px; height: 11px;
+      border-radius: 50%;
+      background: var(--bg-elevated);
+      border: 2px solid var(--border-hover);
+    }
+    .timeline-item:first-child .timeline-dot {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+    .timeline-company {
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+    .timeline-role {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+    .timeline-period {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .timeline-highlights {
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .timeline-hl {
+      font-size: 11px;
+      color: var(--text-secondary);
+      padding-left: 12px;
+      position: relative;
+    }
+    .timeline-hl::before {
+      content: '';
+      position: absolute;
+      left: 2px;
+      top: 7px;
+      width: 4px; height: 4px;
+      border-radius: 50%;
+      background: var(--border-hover);
+    }
+
+    /* ── Conversation Timeline ── */
+    .conversation-section {
+      margin-top: 24px;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+    }
+    .conv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 8px;
+    }
+    .conv-bubble {
+      padding: 8px 12px;
+      border-radius: 10px;
+      max-width: 80%;
+      margin-bottom: 2px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .conv-bubble.inbound {
+      align-self: flex-start;
+      background: #35353A;
+      color: var(--text-primary);
+      border-radius: 10px 10px 2px 10px;
+    }
+    .conv-bubble.outbound {
+      align-self: flex-end;
+      background: var(--accent-dim);
+      color: var(--text-primary);
+      border: 1px solid var(--accent);
+      border-radius: 10px 10px 10px 2px;
+    }
+    .conv-bubble.auto_reply {
+      align-self: flex-end;
+      background: var(--accent-dim);
+      color: var(--text-primary);
+      border: 1px solid var(--accent);
+      border-radius: 10px 10px 10px 2px;
+    }
+    .conv-auto-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-left: 4px;
+    }
+    .conv-text {
+      word-break: break-word;
+    }
+    .conv-time {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .conv-empty {
+      color: var(--text-muted);
+      padding: 20px;
+      text-align: center;
+      font-size: 12px;
+    }
+
+    /* ── Resume Viewer ── */
+    .resume-section {
+      margin-top: 24px;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+    }
+    .resume-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .resume-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .resume-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    .zoom-btn {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+      transition: all 0.15s;
+    }
+    .zoom-btn:hover {
+      color: var(--text-secondary);
+      border-color: var(--border-hover);
+    }
+    .zoom-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      min-width: 38px;
+      text-align: center;
+    }
+    .resume-pages-wrap {
+      max-height: 500px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      cursor: grab;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 4px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+    .resume-pages-wrap.dragging { cursor: grabbing; }
+    .resume-page-wrap {
+      transform-origin: top center;
+    }
+    .resume-page-wrap img {
+      max-width: 100%;
+      border-radius: var(--radius-sm);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+      user-select: none;
+      -webkit-user-drag: none;
+      display: block;
+    }
+    .resume-empty-inner {
+      padding: 40px;
+      text-align: center;
+      color: var(--text-faint);
+      font-size: 12px;
+    }
+
+    /* ── Global empty state ── */
+    .global-empty {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      background: var(--bg-primary);
+    }
+    .global-empty-inner {
+      text-align: center;
+      max-width: 280px;
+    }
+    .global-empty-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+      opacity: 0.6;
+    }
+    .global-empty-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+    .global-empty-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+    .global-empty-hint {
+      font-size: 11px;
+      color: var(--text-faint);
+      margin-top: 16px;
+      padding: 8px 14px;
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+    }
+
+    /* ── Loading ── */
+    .loading-state {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      flex-direction: column;
+      gap: 12px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+    .loading-spinner {
+      width: 28px; height: 28px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="loading-state">
+      <div class="loading-spinner"></div>
+      <span>加载中...</span>
+    </div>
+  </div>
+
+  <script>
+    var SKILL_ID = 'recruitment';
+    var activePositionId = null;
+    var selectedCandidateId = null;
+    // 待处理红点：用户点击清除后，在此记录 id，使红点在「服务端写回 hasPendingMessage:false」前保持隐藏
+    // （render 每次都从服务器重取数据，仅靠内存改值会被覆盖）。服务端确认 false 后由 render 自动清理。
+    var pendingClearIds = {};
+    var refreshTimer = null;
+    var previousStatuses = {};
+
+    // Filter state
+    var filterState = { platform: 'all', channel: 'all', status: 'all' };
+
+    // Resume viewer state
+    var resumeScale = 1.0;
+    var resumeImages = [];
+    var resumeLoading = false;
+    var resumeDragState = null;
+
+    // Incremental-render state: per-region signatures + last selected candidate (for scroll reset)
+    var prevCandidateId = undefined;
+    var lastLeftSig = null;
+    var lastFilterSig = null;
+    var lastGridSig = null;
+    var lastDetailSig = null;
+
+    // Stable skeleton — built once. The scroll containers #cand-grid and #detail-content
+    // live here and are never destroyed afterwards, so their scrollTop survives refreshes.
+    var SKELETON_HTML =
+      '<div class="left-panel" id="left-panel"></div>' +
+      '<div class="middle-panel">' +
+        '<div class="filter-bar" id="filter-bar"></div>' +
+        '<div class="cand-grid" id="cand-grid"></div>' +
+      '</div>' +
+      '<div class="right-panel">' +
+        '<div class="detail-content" id="detail-content"></div>' +
+      '</div>';
+
+    // ── Data ──
+    async function loadData(path) {
+      var res = await fetch('/skillui/api/recruitment/data/' + path);
+      if (!res.ok) return null;
+      return res.json();
+    }
+
+    // ── Helpers ──
+    function getScoreClass(score) {
+      if (score >= 7) return 'high';
+      if (score >= 5) return 'mid';
+      return 'low';
+    }
+    function getStatusLabel(s) {
+      return { active: '筛选中', paused: '已暂停', completed: '已完成' }[s] || s;
+    }
+    function getStatusClass(s) {
+      return 'status-' + s;
+    }
+    function getPlatformLabel(platform) {
+      return { boss: 'Boss直聘', zhilian: '智联招聘', qiancheng: '前程无忧' }[platform] || platform || '';
+    }
+    function getChannelLabel(ch) {
+      return { active: '主动招聘', passive: '被动招聘' }[ch] || ch || '';
+    }
+    function getChannelClass(ch) {
+      return 'channel-' + (ch || 'active');
+    }
+    function getCandidateStatusLabel(status) {
+      return {
+        new: '新候选人',
+        greeted: '跟进中',
+        overtime: '过期',
+        interview_scheduled: '已约面'
+      }[status] || status || '';
+    }
+    function getBarClass(v) {
+      if (v >= 4) return 'high';
+      if (v >= 3) return 'mid';
+      return 'low';
+    }
+    function getInitial(name) {
+      return name ? name.charAt(0) : '?';
+    }
+    function esc(s) {
+      if (!s) return '';
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function formatTime(ts) {
+      if (!ts) return '';
+      var d = new Date(ts);
+      return (d.getMonth()+1) + '月' + d.getDate() + '日 ' +
+        d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+    }
+
+    // ── Filtering ──
+    function filterCandidates(candidates, filters) {
+      return candidates.filter(function(c) {
+        if (filters.platform !== 'all' && c.platform !== filters.platform) return false;
+        if (filters.channel !== 'all' && c.channel !== filters.channel) return false;
+        if (filters.status !== 'all' && c.status !== filters.status) return false;
+        return true;
+      });
+    }
+
+    function setFilter(type, value) {
+      filterState[type] = value;
+      render();
+    }
+
+    // ── Render: Left Panel (positions only) — inner content of #left-panel ──
+    function renderLeftInner(positions, activePos) {
+      var html = '';
+
+      // ── Section: Positions / Tasks ──
+      html += '<div class="section-positions">';
+      html += '<div class="section-header">';
+      html += '<span class="section-title">岗位任务</span>';
+      html += '<span class="section-count">' + positions.length + ' 个</span>';
+      html += '</div>';
+      html += '<div class="pos-list">';
+      positions.forEach(function(pos) {
+        var isActive = pos.id === activePositionId;
+        var cls = 'pos-card' + (isActive ? ' active' : '');
+        if (pos._justCompleted) cls += ' completed-flash';
+
+        html += '<div class="' + cls + '" onclick="selectPosition(\'' + pos.id + '\')">';
+        html += '<div class="pos-top">';
+        html += '<div class="pos-title">' + esc(pos.title) + '</div>';
+        html += '<span class="pos-status ' + getStatusClass(pos.status) + '"><span class="dot"></span>' + getStatusLabel(pos.status) + '</span>';
+        html += '</div>';
+
+        html += '<div class="pos-stats">';
+        html += '<span>候选人 <span class="pos-stat-value">' + pos.candidateCount + '</span></span>';
+        html += '</div>';
+
+        // Platform pills
+        if (pos.platforms && pos.platforms.length > 0) {
+          html += '<div class="platform-pills">';
+          pos.platforms.forEach(function(p) {
+            html += '<span class="platform-pill ' + esc(p) + '">' + getPlatformShortLabel(p) + '</span>';
+          });
+          html += '</div>';
+        }
+
+        var progress = pos.status === 'completed' ? 100 : (pos.candidateCount > 0 ? Math.min(90, pos.candidateCount * 15) : 0);
+        html += '<div class="pos-progress">';
+        html += '<div class="pos-progress-bar"><div class="pos-progress-fill' + (pos.status === 'completed' ? ' done' : '') + '" style="width:' + progress + '%"></div></div>';
+        html += '</div>';
+
+        html += '<div class="pos-actions" onclick="event.stopPropagation()">';
+        if (pos.status === 'active') {
+          html += '<button class="pos-btn" onclick="controlAction(\'pause\', \'' + pos.id + '\')">⏸ 暂停</button>';
+          html += '<button class="pos-btn danger" onclick="controlAction(\'stop\', \'' + pos.id + '\')">⏹ 停止</button>';
+        } else if (pos.status === 'paused') {
+          html += '<button class="pos-btn" onclick="controlAction(\'resume\', \'' + pos.id + '\')">▶ 恢复</button>';
+          html += '<button class="pos-btn danger" onclick="controlAction(\'stop\', \'' + pos.id + '\')">⏹ 停止</button>';
+        } else if (pos.status === 'completed') {
+          html += '<button class="pos-btn" onclick="controlAction(\'restart\', \'' + pos.id + '\')">↻ 重新开始</button>';
+        }
+        html += '</div>';
+
+        html += '</div>';
+      });
+      html += '</div>';
+      html += '</div>';
+
+      // ── Section: Requirements ──
+      html += '<div class="section-requirements">';
+      html += '<div class="reqs-title">招聘要求</div>';
+      if (activePos && activePos.requirements && activePos.requirements.length > 0) {
+        html += '<div class="reqs-list">';
+        activePos.requirements.forEach(function(r) {
+          html += '<span class="req-chip">' + esc(r) + '</span>';
+        });
+        html += '</div>';
+      } else {
+        html += '<div class="reqs-empty">暂无要求</div>';
+      }
+      html += '</div>';
+
+      return html;
+    }
+
+    function getPlatformShortLabel(p) {
+      return { boss: 'Boss', zhilian: '智联', qiancheng: '前程' }[p] || p;
+    }
+
+    // ── Render: Middle Panel pieces — inner content of #filter-bar and #cand-grid ──
+    function renderFilterInner() {
+      var html = '';
+      html += '<select class="filter-select" onchange="setFilter(\'platform\', this.value)">';
+      html += '<option value="all"' + (filterState.platform === 'all' ? ' selected' : '') + '>全部平台</option>';
+      html += '<option value="boss"' + (filterState.platform === 'boss' ? ' selected' : '') + '>Boss直聘</option>';
+      html += '<option value="zhilian"' + (filterState.platform === 'zhilian' ? ' selected' : '') + '>智联招聘</option>';
+      html += '<option value="qiancheng"' + (filterState.platform === 'qiancheng' ? ' selected' : '') + '>前程无忧</option>';
+      html += '</select>';
+
+      html += '<select class="filter-select" onchange="setFilter(\'channel\', this.value)">';
+      html += '<option value="all"' + (filterState.channel === 'all' ? ' selected' : '') + '>全部渠道</option>';
+      html += '<option value="active"' + (filterState.channel === 'active' ? ' selected' : '') + '>主动招聘</option>';
+      html += '<option value="passive"' + (filterState.channel === 'passive' ? ' selected' : '') + '>被动招聘</option>';
+      html += '</select>';
+
+      html += '<select class="filter-select" onchange="setFilter(\'status\', this.value)">';
+      html += '<option value="all"' + (filterState.status === 'all' ? ' selected' : '') + '>全部状态</option>';
+      html += '<option value="new"' + (filterState.status === 'new' ? ' selected' : '') + '>新候选人</option>';
+      html += '<option value="greeted"' + (filterState.status === 'greeted' ? ' selected' : '') + '>跟进中</option>';
+      html += '<option value="overtime"' + (filterState.status === 'overtime' ? ' selected' : '') + '>过期</option>';
+      html += '<option value="interview_scheduled"' + (filterState.status === 'interview_scheduled' ? ' selected' : '') + '>已约面</option>';
+      html += '</select>';
+      return html;
+    }
+
+    function renderGridInner(positions, activePos, candidates) {
+      var posCandidates = candidates.filter(function(c) { return c.positionId === activePositionId; });
+      var filtered = filterCandidates(posCandidates, filterState);
+
+      var html = '';
+      if (filtered.length === 0) {
+        html += '<div class="empty-state" style="padding:30px 20px;">' +
+          '<div class="empty-icon" style="width:44px;height:44px;font-size:18px;">🔍</div>' +
+          '<div class="empty-title">' + (posCandidates.length === 0 ? '暂无候选人' : '无匹配候选人') + '</div>' +
+          '<div class="empty-desc">' + (posCandidates.length === 0 ? '正在筛选中，候选人将实时显示在此处' : '尝试调整筛选条件') + '</div>' +
+          '</div>';
+      } else {
+        filtered.sort(function(a, b) { return (a.candidateNo || 9999) - (b.candidateNo || 9999); });
+        filtered.forEach(function(c) {
+          html += renderCandidateCard(c);
+        });
+      }
+      return html;
+    }
+
+    // ── Render: Candidate Card ──
+    function renderCandidateCard(c) {
+      var scoreCls = getScoreClass(c.score);
+      var isSelected = c.id === selectedCandidateId;
+      var cls = 'cand-card' + (isSelected ? ' selected' : '');
+      var ch = c.channel || 'active';
+
+      var html = '<div class="' + cls + '" onclick="selectCandidate(\'' + c.id + '\')">';
+      var noStr = c.candidateNo ? String(c.candidateNo).padStart(2, '0') : null;
+      html += '<div class="cand-avatar' + (noStr ? ' cand-avatar-no' : '') + '">' + (noStr || getInitial(c.name)) + '</div>';
+      html += '<div class="cand-info">';
+      html += '<div class="cand-top">';
+      html += '<span class="cand-name">' + esc(c.name) + '</span>';
+      html += '<span class="cand-channel ' + getChannelClass(ch) + '">' + getChannelLabel(ch) + '</span>';
+      if (c.status) {
+        html += '<span class="cand-status-pill">' + esc(getCandidateStatusLabel(c.status)) + '</span>';
+      }
+      if (c.hasPendingMessage && !pendingClearIds[c.id]) {
+        var dotTitle = c.pendingMessageNote ? esc(c.pendingMessageNote) : '有待处理消息';
+        html += '<span class="cand-pending-dot" title="' + dotTitle + '"></span>';
+      }
+      html += '</div>';
+      html += '<div class="cand-meta">';
+      if (c.platform) html += '<span>' + getPlatformLabel(c.platform) + '</span>';
+      if (c.experience) html += '<span>' + c.experience + '年</span>';
+      if (c.education) html += '<span>' + esc(c.education) + '</span>';
+      html += '</div>';
+      if (c.skills && c.skills.length > 0) {
+        html += '<div class="cand-skills">';
+        c.skills.slice(0, 3).forEach(function(s) {
+          html += '<span class="cand-skill">' + esc(s) + '</span>';
+        });
+        if (c.skills.length > 3) {
+          html += '<span class="cand-skill">+' + (c.skills.length - 3) + '</span>';
+        }
+        html += '</div>';
+      }
+      html += '</div>';
+      html += '<span class="cand-score-badge score-' + scoreCls + '">' + c.score + '</span>';
+      html += '</div>';
+      return html;
+    }
+
+    // ── Render: Conversation ──
+    function renderConversation(candidate) {
+      if (!candidate || !candidate.conversation || candidate.conversation.length === 0) {
+        return '<div class="conv-empty">暂无对话记录</div>';
+      }
+      var html = '<div class="conv-list">';
+      candidate.conversation.forEach(function(msg) {
+        var cls = msg.type;
+        var label = '';
+        if (msg.type === 'auto_reply') {
+          cls = 'outbound auto_reply';
+          label = ' <span class="conv-auto-label">(自动回复)</span>';
+        }
+        html += '<div class="conv-bubble ' + cls + '">';
+        html += '<div class="conv-text">' + esc(msg.content) + label + '</div>';
+        html += '<div class="conv-time">' + formatTime(msg.timestamp) + '</div>';
+        html += '</div>';
+      });
+      html += '</div>';
+      return html;
+    }
+
+    // ── Render: Right Panel (Detail) — inner content of #detail-content ──
+    function renderDetailInner(candidate) {
+      if (!candidate) {
+        return '<div class="empty-state" style="min-height:100%;">' +
+          '<div class="empty-icon">👤</div>' +
+          '<div class="empty-title">选择候选人查看详情</div>' +
+          '<div class="empty-desc">点击中间列表中的候选人，查看匹配分析、工作经历和简历</div>' +
+          '</div>';
+      }
+
+      var scoreCls = getScoreClass(candidate.score);
+      var ch = candidate.channel || 'active';
+
+      var html = '';
+
+      // Profile header
+      var pNoStr = candidate.candidateNo ? String(candidate.candidateNo).padStart(2, '0') : null;
+      html += '<div class="profile-header">';
+      html += '<div class="profile-avatar' + (pNoStr ? ' profile-avatar-no' : '') + '">' + (pNoStr || getInitial(candidate.name)) + '</div>';
+      html += '<div class="profile-info">';
+      html += '<div class="profile-name">';
+      html += esc(candidate.name);
+      html += '<span class="profile-score ' + scoreCls + '">' + candidate.score + '分</span>';
+      html += '</div>';
+      html += '<div class="profile-tags">';
+      html += '<span class="profile-tag"><span class="profile-tag-icon">📍</span>' + getPlatformLabel(candidate.platform) + ' · ' + getChannelLabel(ch) + '</span>';
+      if (candidate.experience) html += '<span class="profile-tag"><span class="profile-tag-icon">💼</span>' + candidate.experience + '年经验</span>';
+      if (candidate.education) html += '<span class="profile-tag"><span class="profile-tag-icon">🎓</span>' + esc(candidate.education) + '</span>';
+      if (candidate.status) html += '<span class="profile-tag"><span class="profile-tag-icon">📋</span>' + getCandidateStatusLabel(candidate.status) + '</span>';
+      html += '</div>';
+      if (candidate.skills && candidate.skills.length > 0) {
+        html += '<div class="cand-skills" style="margin-top:8px;">';
+        candidate.skills.forEach(function(s) {
+          html += '<span class="cand-skill">' + esc(s) + '</span>';
+        });
+        html += '</div>';
+      }
+      if (candidate.hasPendingMessage && !pendingClearIds[candidate.id]) {
+        var pNote = candidate.pendingMessageNote ? esc(candidate.pendingMessageNote) : '有未处理消息';
+        html += '<div class="profile-pending-banner"><span class="dot"></span>待处理消息：' + pNote + '</div>';
+      }
+      html += '</div>';
+      html += '<button class="profile-close" onclick="event.stopPropagation(); deselectCandidate()">✕</button>';
+      html += '</div>';
+
+      // Match analysis
+      if (candidate.matchDetails) {
+        html += '<div class="detail-section">';
+        html += '<div class="detail-section-title">匹配度分析</div>';
+        html += '<div class="match-grid">';
+        var dims = [
+          { key: 'experience', label: '经验匹配', icon: '💼' },
+          { key: 'skills', label: '技能匹配', icon: '⚡' },
+          { key: 'education', label: '学历匹配', icon: '🎓' },
+          { key: 'stability', label: '稳定性', icon: '🔒' }
+        ];
+        dims.forEach(function(d) {
+          var v = candidate.matchDetails[d.key] || 0;
+          var pct = Math.round((v / 5) * 100);
+          var cls = getBarClass(v);
+          html += '<div class="match-item">';
+          html += '<div class="match-item-header">';
+          html += '<span class="match-item-label">' + d.icon + ' ' + d.label + '</span>';
+          html += '<span class="match-item-score score-' + cls + '">' + v + '/5</span>';
+          html += '</div>';
+          html += '<div class="match-bar"><div class="match-fill ' + cls + '" style="width:' + pct + '%"></div></div>';
+          html += '</div>';
+        });
+        html += '</div></div>';
+      }
+
+      // AI Summary (use candidate.summary instead of candidate.aiSummary)
+      if (candidate.summary) {
+        html += '<div class="detail-section">';
+        html += '<div class="detail-section-title">AI 评价</div>';
+        html += '<div class="ai-box">';
+        html += '<div class="ai-label">🤖 智能分析</div>';
+        html += '<div class="ai-text">' + esc(candidate.summary) + '</div>';
+        html += '</div></div>';
+      }
+
+      // Work history
+      if (candidate.workHistory && candidate.workHistory.length > 0) {
+        html += '<div class="detail-section">';
+        html += '<div class="detail-section-title">工作经历</div>';
+        html += '<div class="timeline">';
+        candidate.workHistory.forEach(function(w) {
+          html += '<div class="timeline-item">';
+          html += '<div class="timeline-dot"></div>';
+          html += '<div class="timeline-company">' + esc(w.company) + '</div>';
+          html += '<div class="timeline-role">' + esc(w.title) + '</div>';
+          if (w.period) html += '<div class="timeline-period">' + esc(w.period) + (w.duration ? ' · ' + w.duration : '') + '</div>';
+          if (w.highlights && w.highlights.length > 0) {
+            html += '<div class="timeline-highlights">';
+            w.highlights.forEach(function(h) {
+              html += '<div class="timeline-hl">' + esc(h) + '</div>';
+            });
+            html += '</div>';
+          }
+          html += '</div>';
+        });
+        html += '</div></div>';
+      }
+
+      // Conversation timeline
+      html += '<div class="conversation-section">';
+      html += '<div class="detail-section-title">对话记录</div>';
+      html += renderConversation(candidate);
+      html += '</div>';
+
+      // Resume viewer
+      html += '<div class="resume-section">';
+      html += '<div class="resume-toolbar">';
+      html += '<span class="resume-title">简历图片</span>';
+      html += '<button class="zoom-btn" onclick="zoomOut()">−</button>';
+      html += '<span class="zoom-label">' + (resumeScale * 100).toFixed(0) + '%</span>';
+      html += '<button class="zoom-btn" onclick="zoomIn()">+</button>';
+      html += '<button class="zoom-btn" onclick="zoomReset()">重置</button>';
+      html += '</div>';
+      html += '<div class="resume-pages-wrap" id="resume-pages">';
+      if (resumeLoading) {
+        html += '<div class="resume-empty-inner"><div class="loading-spinner" style="margin:0 auto 8px;"></div>加载简历图片中...</div>';
+      } else if (resumeImages.length === 0) {
+        html += '<div class="resume-empty-inner">暂无简历图片</div>';
+      } else {
+        resumeImages.forEach(function(img, idx) {
+          html += '<div class="resume-page-wrap" style="transform: scale(' + resumeScale + '); margin-bottom:' + (idx < resumeImages.length - 1 ? '8px' : '0') + ';">';
+          html += '<img src="' + img.url + '" alt="简历第' + img.page + '页" onload="onImageLoaded(' + idx + ')" onerror="onImageError(' + idx + ')" />';
+          html += '</div>';
+        });
+      }
+      html += '</div>';
+      html += '</div>';
+
+      return html;
+    }
+
+    // ── Main Render ──
+    async function render() {
+      var positions = await loadData('positions.json');
+      var candidates = await loadData('candidates.json');
+      // 清理 pendingClearIds：服务端已确认 hasPendingMessage:false 的，移出隐藏集合（之后该候选人新消息可再次亮红点）
+      if (candidates && pendingClearIds) {
+        Object.keys(pendingClearIds).forEach(function(id) {
+          var cc = candidates.find(function(x) { return x.id === id; });
+          if (!cc || !cc.hasPendingMessage) delete pendingClearIds[id];
+        });
+      }
+      window._candidates = candidates;
+
+      if (!positions || !candidates) {
+        document.getElementById('app').innerHTML =
+          '<div class="global-empty"><div class="global-empty-inner">' +
+          '<div class="global-empty-icon">⚠️</div>' +
+          '<div class="global-empty-title">数据加载失败</div>' +
+          '<div class="global-empty-desc">请检查数据文件是否存在</div>' +
+          '</div></div>';
+        return;
+      }
+
+      if (positions.length === 0) {
+        document.getElementById('app').innerHTML =
+          '<div class="global-empty"><div class="global-empty-inner">' +
+          '<div class="global-empty-icon">📋</div>' +
+          '<div class="global-empty-title">暂无招聘岗位</div>' +
+          '<div class="global-empty-desc">在聊天中输入"招聘"关键词即可创建新岗位，开始智能候选人筛选</div>' +
+          '<div class="global-empty-hint">试试说「我需要招聘一个前端工程师」</div>' +
+          '</div></div>';
+        return;
+      }
+
+      if (!activePositionId || !positions.find(function(p) { return p.id === activePositionId; })) {
+        activePositionId = positions[0].id;
+      }
+      var activePos = positions.find(function(p) { return p.id === activePositionId; });
+
+      // Status transitions
+      var currentStatuses = {};
+      positions.forEach(function(pos) {
+        currentStatuses[pos.id] = pos.status;
+        if (previousStatuses[pos.id] && (previousStatuses[pos.id] === 'active' || previousStatuses[pos.id] === 'paused') && pos.status === 'completed') {
+          pos._justCompleted = true;
+        }
+      });
+      previousStatuses = currentStatuses;
+
+      // ── Incremental render: stable skeleton + per-region updates ──
+      // Build the skeleton once (first render, or after an empty/error/loading state tore
+      // it down). The scroll containers #cand-grid and #detail-content live in the skeleton
+      // and are never destroyed afterwards, so their scrollTop survives data refreshes.
+      if (!document.getElementById('detail-content')) {
+        document.getElementById('app').innerHTML = SKELETON_HTML;
+        // Skeleton was (re)built from scratch → force every region to render this cycle.
+        lastLeftSig = null;
+        lastFilterSig = null;
+        lastGridSig = null;
+        lastDetailSig = null;
+        prevCandidateId = undefined;
+      }
+
+      // Left panel (positions + requirements) — only when positions / active position change
+      var leftSig = JSON.stringify(positions) + '|' + activePositionId;
+      if (leftSig !== lastLeftSig) {
+        document.getElementById('left-panel').innerHTML = renderLeftInner(positions, activePos);
+        lastLeftSig = leftSig;
+      }
+
+      // Filter bar — only when the filter selection changes
+      var filterSig = JSON.stringify(filterState);
+      if (filterSig !== lastFilterSig) {
+        document.getElementById('filter-bar').innerHTML = renderFilterInner();
+        lastFilterSig = filterSig;
+      }
+
+      // Candidate grid (scroll container kept alive) — list scroll preserved automatically
+      var gridSig = activePositionId + '|' + filterSig + '|' + selectedCandidateId + '|' +
+        JSON.stringify(candidates.filter(function(c) { return c.positionId === activePositionId; }));
+      if (gridSig !== lastGridSig) {
+        document.getElementById('cand-grid').innerHTML = renderGridInner(positions, activePos, candidates);
+        lastGridSig = gridSig;
+      }
+
+      // Candidate detail (scroll container kept alive) — detail scroll preserved automatically
+      var selectedCandidate = selectedCandidateId ? candidates.find(function(c) { return c.id === selectedCandidateId; }) : null;
+      var detailSig = JSON.stringify(selectedCandidate) + '|' + resumeImages.length + '|' + resumeScale + '|' + resumeLoading;
+      if (detailSig !== lastDetailSig) {
+        var detailEl = document.getElementById('detail-content');
+        detailEl.innerHTML = renderDetailInner(selectedCandidate);
+        // Switching candidate → start at top; same candidate on refresh → keep scroll position
+        if (selectedCandidateId !== prevCandidateId) detailEl.scrollTop = 0;
+        prevCandidateId = selectedCandidateId;
+        lastDetailSig = detailSig;
+        // #resume-pages lives inside detail-content and was just rebuilt → re-attach drag listeners
+        var pagesContainer = document.getElementById('resume-pages');
+        if (pagesContainer) {
+          pagesContainer.addEventListener('mousedown', onDragStart);
+          pagesContainer.addEventListener('mousemove', onDragMove);
+          pagesContainer.addEventListener('mouseup', onDragEnd);
+          pagesContainer.addEventListener('mouseleave', onDragEnd);
+        }
+      }
+
+      // Smart polling — stop when every position is completed/paused
+      var allDone = positions.every(function(p) {
+        return p.status === 'completed' || p.status === 'paused';
+      });
+      if (allDone && refreshTimer) {
+        clearInterval(refreshTimer);
+        refreshTimer = null;
+      } else if (!allDone && !refreshTimer) {
+        restartPolling();
+      }
+    }
+
+    // ── Resume viewer ──
+    async function loadResumeImages(candidateId) {
+      resumeImages = [];
+      resumeLoading = true;
+      resumeScale = 1.0;
+      render();
+
+      var page = 1;
+      var baseUrl = '/skillui/api/recruitment/data/resumes/' + candidateId + '/';
+      while (true) {
+        var url = baseUrl + page + '.png';
+        try {
+          var res = await fetch(url, { method: 'HEAD' });
+          if (!res.ok) break;
+          resumeImages.push({ url: url, loaded: false, error: false, page: page });
+          page++;
+        } catch (e) { break; }
+      }
+
+      if (resumeImages.length === 0 && window._candidates) {
+        var candidate = window._candidates.find(function(c) { return c.id === candidateId; });
+        if (candidate && candidate.resumeImages && candidate.resumeImages.length > 0) {
+          candidate.resumeImages.forEach(function(imgPath, idx) {
+            resumeImages.push({ url: '/skillui/api/recruitment/data/' + imgPath, loaded: false, error: false, page: idx + 1 });
+          });
+        }
+      }
+
+      resumeLoading = false;
+      render();
+    }
+
+    function onImageLoaded(idx) {
+      if (resumeImages[idx]) resumeImages[idx].loaded = true;
+    }
+    function onImageError(idx) {
+      if (resumeImages[idx]) resumeImages[idx].error = true;
+    }
+    function zoomIn() {
+      resumeScale = Math.min(3.0, resumeScale + 0.25);
+      render();
+    }
+    function zoomOut() {
+      resumeScale = Math.max(0.5, resumeScale - 0.25);
+      render();
+    }
+    function zoomReset() {
+      resumeScale = 1.0;
+      render();
+    }
+
+    function onDragStart(e) {
+      var container = document.getElementById('resume-pages');
+      if (!container) return;
+      resumeDragState = {
+        startX: e.clientX, startY: e.clientY,
+        scrollLeft: container.scrollLeft, scrollTop: container.scrollTop
+      };
+      container.classList.add('dragging');
+      e.preventDefault();
+    }
+    function onDragMove(e) {
+      if (!resumeDragState) return;
+      var container = document.getElementById('resume-pages');
+      if (!container) return;
+      container.scrollLeft = resumeDragState.scrollLeft - (e.clientX - resumeDragState.startX);
+      container.scrollTop = resumeDragState.scrollTop - (e.clientY - resumeDragState.startY);
+    }
+    function onDragEnd() {
+      resumeDragState = null;
+      var container = document.getElementById('resume-pages');
+      if (container) container.classList.remove('dragging');
+    }
+
+    // ── Actions ──
+    function selectPosition(id) {
+      activePositionId = id;
+      selectedCandidateId = null;
+      resumeImages = [];
+      resumeScale = 1.0;
+      filterState = { platform: 'all', channel: 'all', status: 'all' };
+      render();
+    }
+
+    function selectCandidate(candidateId) {
+      selectedCandidateId = candidateId;
+      // 待处理红点：点击即清——登记到 pendingClearIds 使红点保持隐藏，并通知宿主写回 hasPendingMessage:false（不改变 status）
+      var cand = window._candidates && window._candidates.find(function(c) { return c.id === candidateId; });
+      if (cand && cand.hasPendingMessage && !pendingClearIds[candidateId]) {
+        pendingClearIds[candidateId] = true;
+        window.parent.postMessage({
+          type: 'skill-action',
+          action: 'mark-candidate-handled',
+          candidateId: candidateId,
+          candidateName: cand.name || ''
+        }, '*');
+      }
+      render();
+      loadResumeImages(candidateId);
+    }
+
+    function deselectCandidate() {
+      selectedCandidateId = null;
+      resumeImages = [];
+      resumeScale = 1.0;
+      render();
+    }
+
+    async function controlAction(action, positionId) {
+      var positions = await loadData('positions.json');
+      var pos = positions ? positions.find(function(p) { return p.id === positionId; }) : null;
+      var positionTitle = pos ? pos.title : positionId;
+
+      window.parent.postMessage({
+        type: 'skill-action',
+        action: action,
+        positionId: positionId,
+        positionTitle: positionTitle
+      }, '*');
+
+      if (action === 'resume' || action === 'restart') {
+        restartPolling();
+      }
+    }
+
+    function restartPolling() {
+      if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+      refreshTimer = setInterval(function() { render(); }, 5000);
+    }
+
+    // Initial render
+    render();
+    restartPolling();
+  </script>
+</body>
+</html>

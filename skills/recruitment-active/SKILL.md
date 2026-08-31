@@ -1,0 +1,319 @@
+---
+skill: recruitment-active
+name: recruitment-active
+description: "主动招聘子技能 — 多平台候选人搜索、评分、简历截图、自动打招呼。"
+---
+
+# 主动招聘（recruitment-active）
+
+本子技能负责在多个招聘平台上主动搜索候选人、评分筛选、简历截图保存、自动打招呼。
+
+**数据路径约定：** 所有数据文件位于 `.dsh/data/recruitment/` 目录下：
+- 岗位数据：`.dsh/data/recruitment/positions.json`
+- 候选人数据：`.dsh/data/recruitment/candidates.json`
+- 简历截图：`.dsh/data/recruitment/resumes/{candidateId}/`
+- 数据 Schema：`../recruitment/references/data-schema.md`
+- 消息模板：`../recruitment/references/message-templates.md`
+- 平台操作手册：`../recruitment/references/{platform}-web-map.md`
+
+**前置条件：**
+- `positions.json` 中存在 `status: "active"` 的岗位
+- 岗位的 `platforms` 字段已填充（至少选了一个平台）
+- MCP-chrome 已连接（父技能已完成预检）
+- **选择上下文：** 若由 Phase 0 工作台「继续找人」进入，已有用户选中的岗位子集与搜索规模；若直接由路由进入（无选择），按「全部 active 岗位 + 标准补充规模 10」处理（见 Step 1.0）
+
+**前置读取（每次执行前必须完成）：**
+1. 读取 `../recruitment/references/data-schema.md` — 了解 positions.json / candidates.json 的 schema、字段、去重规则
+2. 读取 `../recruitment/references/message-templates.md` — 了解打招呼模板及优先级规则
+
+## 重要指令（最高优先级）
+
+**禁止调用以下工具：**
+- `skill_view`、`skills_list`、`skill_search` — 不要查找外部 skill
+- `browser`、`web_reader` — 不要使用内置浏览器工具
+- `curl`、`wget` — 不要通过终端访问网页
+
+**只使用 `mcp_chrome` 工具操作浏览器。**
+
+**输出纪律：每条消息只输出一次内容，禁止重复。回复简洁，避免冗余。**
+
+## 任务生命周期指令
+
+**状态变更时必须在回复中包含对应 HTML 注释标记：**
+
+- 更新：`<!-- TASK:update:recruitment:{岗位ID} -->`
+
+## 执行流程总览
+
+```
+（选岗位 + 选规模）→ 读取岗位数据 → 遍历平台 → 搜索候选人 → 评分筛选 → 截图保存 → 打招呼（发送前确认）→ 写入数据
+```
+
+## Step 1：选择岗位/规模 + 加载去重集合
+
+### Step 1.0：选择岗位与规模（无选择上下文时）
+
+若未从 Phase 0 带入选中的岗位与规模，先让用户选择：
+
+1. 选择一个或多个岗位（仅 `status: "active"`）：
+
+```
+请选择本轮要继续找人的岗位（可多选）：
+
+[OPTIONS:positions:multi]
+{岗位名1}|{岗位ID1}|{平台}
+{岗位名2}|{岗位ID2}|{平台}
+[/OPTIONS]
+```
+
+2. 选择本轮搜索规模：
+
+```
+请选择本轮搜索规模：
+
+[OPTIONS:search-scale]
+标准补充|10|默认，每岗位每平台10人（推荐）
+精简|5|快速补充，每岗位每平台5人
+扩展|15|扩大范围，每岗位每平台15人
+[/OPTIONS]
+```
+
+默认规模为「标准补充」（每岗位每平台 10 人）。
+
+### Step 1.1：加载岗位与去重集合
+
+1. 读取 `.dsh/data/recruitment/positions.json`，**仅取选中的岗位**（无选择上下文时取所有 `status: "active"` 岗位）
+2. 读取 `.dsh/data/recruitment/candidates.json`
+3. 对每个选中岗位，构建已处理候选人去重集合：
+   - 键：`{positionId}:{platform}:{platformUserId}`
+   - 目的：跳过已处理的候选人，支持中断恢复
+4. 确定平台列表：取**选中岗位**的 `platforms` 字段并集
+
+**如果无 active 岗位：** 报告用户，停止执行。
+
+## Step 2：逐平台串行循环
+
+**平台名称 → web-map 文件映射：**
+
+| 平台标识 | web-map 文件 |
+|----------|-------------|
+| `boss` | `../recruitment/references/boss-zhipin-web-map.md` |
+| `zhilian` | `../recruitment/references/zhilian-web-map.md` |
+| `qiancheng` | `../recruitment/references/qiancheng-web-map.md` |
+
+**对每个平台串行执行：**
+
+### 2.1 读取 web-map
+
+读取对应平台的 web-map 文件，获取 URL、操作步骤、页面元素定位信息。
+
+### 2.2 导航与登录检测
+
+1. 按 web-map 指引导航到该平台搜索页面
+2. 检测登录状态（方法见各 web-map 的"登录检测"章节）
+3. 未登录 → 提示用户登录，等待确认
+4. 已登录 → 继续搜索
+
+### 2.3 搜索候选人
+
+按 web-map 的"搜索候选人"章节执行搜索操作：
+- 搜索关键词取自岗位的 `title` 字段
+- 如果 web-map 支持筛选条件，根据岗位 `requirements` 设置筛选（经验年限、学历等）
+- 提取搜索结果列表
+
+### 2.4 提取候选人列表
+
+从搜索结果页面提取候选人列表，每条记录至少包含：
+- 姓名（`name`）
+- 平台用户 ID（`platformUserId`）
+- 工作年限（`experience`）
+- 学历（`education`）
+- 技能标签（`skills`）
+- 工作经历（`workHistory`）
+
+**数量限制：每平台最多提取「所选规模」位候选人（默认 10）。**
+
+## Step 3：逐候选人处理
+
+**对提取到的每位候选人（每平台 ≤ 所选规模），串行执行：**
+
+### 3.1 去重检查
+
+```
+去重键 = {positionId}:{platform}:{platformUserId}
+```
+
+- 已存在于去重集合 → 跳过，处理下一位
+- 不存在 → 继续评分
+
+**中断恢复：** 优先处理 `deepScreened: false` 的已有记录（表示上次中断在截图环节）。
+
+### 3.2 评分（10 分制）
+
+按 4 个维度逐项打分，每项 0-2.5 分（✅2.5分 ⚠️1分 ❌0分），标准化为整数：
+
+| 维度 | 权重 | 评分依据 |
+|------|------|---------|
+| 经验匹配（experience） | 2.5 | 工作年限与岗位要求匹配度 |
+| 技能匹配（skills） | 2.5 | 技能标签与岗位要求重叠度 |
+| 学历匹配（education） | 2.5 | 学历水平与岗位要求匹配度 |
+| 稳定性（stability） | 2.5 | 工作经历时长、跳槽频率 |
+
+**评分公式：** `score = round(experience + skills + education + stability)`
+
+**评分结果：**
+- `score < 5` → **跳过**，不保存，处理下一位候选人
+- `score ≥ 5` → 继续（保存截图 + 打招呼）
+
+### 3.3 简历截图保存
+
+**仅对 score ≥ 5 的候选人执行：**
+
+1. 创建截图目录：`.dsh/data/recruitment/resumes/{candidateId}/`
+   - `candidateId` 格式：`cand-{4位随机字符串}`
+2. 点击打开候选人简历详情页/弹窗
+3. 等待页面加载完成（等待简历内容元素出现）
+4. 滚动截图 5-7 张：
+   ```
+   chrome_computer → screenshot → 保存到 .dsh/data/recruitment/resumes/{candidateId}/1.png
+   滚动页面 → screenshot → 2.png
+   ... 重复 5-7 次
+   ```
+5. 关闭简历详情页/弹窗
+6. 验证截图文件：确认 `resumeImages` 数组非空
+7. 截图路径格式（相对于 `data/` 目录）：`resumes/{candidateId}/{序号}.png`
+
+**截图要求：** 必须 5-7 张，覆盖简历全部内容。`resumeImages` 非空才可标记 `deepScreened: true`。
+
+### 3.4 写入候选人数据
+
+**编号计算：** `candidateNo` = 同 `positionId` 下已有候选人的最大 `candidateNo` + 1（无已有候选人则为 1）。从 `candidates.json` 中查询得出，不要自行猜测。
+
+将候选人数据追加到 `.dsh/data/recruitment/candidates.json`：
+
+```json
+{
+  "id": "cand-xxxx",
+  "candidateNo": 1,
+  "name": "张**",
+  "platform": "boss",
+  "platformUserId": "12345678",
+  "channel": "active",
+  "positionId": "pos-xxxx",
+  "status": "new",
+  "score": 8,
+  "deepScreened": true,
+  "experience": 5,
+  "education": "本科",
+  "skills": ["产品规划", "数据分析"],
+  "resumeImages": ["resumes/cand-xxxx/1.png", "resumes/cand-xxxx/2.png"],
+  "workHistory": [...],
+  "matchDetails": {
+    "experience": 4,
+    "skills": 3,
+    "education": 5,
+    "stability": 4
+  },
+  "summary": "AI 生成的候选人摘要，50-100字。",
+  "conversation": [],
+  "createdAt": "2026-06-05T10:00:00.000Z"
+}
+```
+
+**⚠️ `channel` 固定为 `"active"`（不可更改）：** 本技能属于「主动招聘」——由我方主动搜索并联系候选人。请勿从 `candidates.json` 已有记录复制该字段，也勿因「候选人是搜索/推荐来的」而写成 `"passive"`。`"passive"` 仅用于 recruitment-passive（候选人主动发来消息）。
+
+### 3.4.5 打招呼发送前确认（高风险动作）
+
+打招呼属于外发动作，**发送前必须确认**。向用户展示候选人摘要与将发送的平台默认招呼语：
+
+```
+将为以下候选人发送平台默认招呼语：
+- {姓名}（{平台}，{岗位}，评分 {score}）：{一句话匹配亮点}
+招呼语：平台默认招呼语（Boss/智联为平台默认，不可自定义）
+
+[OPTIONS:confirm-send]
+确认发送|send|发送并标记 greeted
+接下来5人全部确认|batch5|后续5人免再次确认
+跳过此人|skip|不发送，保持 new
+[/OPTIONS]
+```
+
+| 选择 | 行为 |
+| --- | --- |
+| **确认发送** | 继续下方 Step 3.5 发送 |
+| **接下来5人全部确认** | 本人与后续 4 人免再次确认，直接进入 Step 3.5 发送 |
+| **跳过此人** | **不发送**，候选人保持 `status: "new"`，`conversation` 追加一条 `note`（如 `"用户跳过打招呼"`），不进入 greeted，不更新岗位计数 |
+
+### 3.5 发送打招呼消息
+
+**仅在 Step 3.4.5 确认（或批量确认）后执行；跳过者不进入本步。**
+
+1. 读取 `../recruitment/references/message-templates.md`，选择 `greeting` 场景对应平台的模板
+2. 检查岗位的 `templateOverrides` 是否有 `greeting` 覆盖模板（优先级最高）
+3. 替换模板变量：
+   - `{position}` → 岗位 `title`
+   - `{name}` → 候选人 `name`
+   - `{company}` → 公司名称（运行时确定）
+4. 按 web-map 的"发送消息"章节，通过 MCP-chrome 发送打招呼消息
+
+**⚠️ 平台差异注意：**
+- **智联招聘**：从搜索页点击"打招呼"按钮后，平台会自动发送默认招呼语（**不是自定义模板**）。打招呼完成后，如有需要可再到IM页面补充自定义消息。
+- **Boss直聘**：在推荐牛人页面点击候选人的"打招呼"按钮一键发送默认招呼语（**不是自定义模板**）。具体操作步骤见 `boss-zhipin-web-map.md` 的 9.2 节。发送后候选人的对话会出现在沟通页面。
+- **前程无忧**：待完善，请参考 web-map。
+- 具体操作方式以每个平台的 web-map 为准。
+- **对于使用平台默认招呼语的平台（Boss直聘、智联招聘）**：`message-templates.md` 中定义的 greeting 模板仅用于本地记录，不实际发送到平台。平台使用自己的默认招呼语。
+
+5. 更新候选人状态：
+   - `status` → `"greeted"`
+   - `conversation` 数组追加一条 outbound 记录：
+     - **智联招聘/前程无忧**：使用 message-templates.md 中对应平台的 greeting 模板（替换变量后的内容）
+     - **Boss直聘**：使用平台默认招呼语 `"你好，我们最近有在招{position}，你可以看一下职位信息，如果有兴趣，期待你的回复"`（替换 `{position}` 为岗位标题）
+6. 写入 `.dsh/data/recruitment/candidates.json`
+
+### 3.6 更新岗位计数
+
+更新 `.dsh/data/recruitment/positions.json` 中对应岗位的 `candidateCount` 字段（+1）。
+
+发送标记：`<!-- TASK:update:recruitment:{岗位ID} -->`
+
+## Step 4：完成报告
+
+**所有平台处理完成后，输出汇总报告：**
+
+```
+主动招聘完成：
+
+新增候选人：
+| # | 姓名 | 平台 | 评分 | 状态 |
+|---|------|------|------|------|
+| #01 | 张** | Boss直聘 | 8 | 已打招呼 |
+| #02 | 李** | 智联招聘 | 7 | 已打招呼 |
+
+统计：
+Boss直聘：搜索 10 / 达标 6 / 已打招呼 6 / 跳过 4
+智联招聘：搜索 8 / 达标 5 / 已打招呼 5 / 跳过 3
+
+总计：新增 #01-#11，达标 11 位
+
+跳过打招呼（保持 status: "new"，可后续补打招呼）：{姓名列表}（共 N 位）
+```
+
+发送标记：`<!-- TASK:update:recruitment:{岗位ID} -->`
+
+## 中断恢复机制
+
+如果执行过程中被中断（用户暂停、turn 预算不足等），恢复时：
+
+1. 读取 `.dsh/data/recruitment/candidates.json`，识别已处理的候选人
+2. **跳过已有 `platformUserId` 的候选人** — 不重复处理
+3. **优先处理 `deepScreened: false` 的候选人** — 补全截图
+4. 从上次中断的平台/候选人位置继续
+
+**Turn 预算：** 总预算 ~100 turn。如估计剩余 <15 turn，立即保存数据并报告进度。
+
+## 执行边界
+
+- **每平台候选人上限：** 所选规模（标准补充 10 默认 / 精简 5 / 扩展 15）
+- **评分阈值：** ≥5 分保存，<5 分跳过
+- **去重键：** `positionId` + `platform` + `platformUserId`
+- **简历截图：** 5-7 张，`resumeImages` 非空才可标记 `deepScreened: true`

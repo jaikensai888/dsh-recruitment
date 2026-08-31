@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "skillId": "recruitment",
+  "title": "招聘工作台",
+  "entry": "views/index.html",
+  "state": {
+    "mode": "session-projection",
+    "pollIntervalMs": 5000
+  },
+  "commands": [
+    "position.pause",
+    "position.resume",
+    "position.restart",
+    "position.stop",
+    "candidate.markHandled"
+  ]
+}

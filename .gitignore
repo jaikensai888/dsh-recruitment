@@ -1,0 +1,6 @@
+node_modules/
+lib/
+.dsh/
+data/
+resumes/
+*.local

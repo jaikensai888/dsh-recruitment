@@ -1,0 +1,122 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+const REQUIRED_FILES = [
+  'package.json',
+  'skills/recruitment/SKILL.md',
+  'skills/recruitment/skillui/manifest.json',
+  'skills/recruitment/views/index.html',
+  'skills/recruitment/references/data-schema.md',
+  'skills/recruitment/references/message-templates.md',
+  'skills/recruitment/references/boss-zhipin-web-map.md',
+  'skills/recruitment/references/zhilian-web-map.md',
+  'skills/recruitment/references/qiancheng-web-map.md',
+  'skills/recruitment/data-template/positions.example.json',
+  'skills/recruitment/data-template/candidates.example.json',
+  'skills/recruitment/data-template/passive-state.example.json',
+  'skills/recruitment-active/SKILL.md',
+  'skills/recruitment-passive/SKILL.md',
+  'skills/recruitment-comm/SKILL.md',
+];
+
+function read(relativePath) {
+  return readFileSync(resolve(ROOT, relativePath), 'utf8');
+}
+
+test('standard recruitment Skill pack contains its content and UI resources', () => {
+  for (const relativePath of REQUIRED_FILES) {
+    assert.equal(
+      existsSync(resolve(ROOT, relativePath)),
+      true,
+      `missing required package file: ${relativePath}`
+    );
+  }
+});
+
+test('every migrated Skill has discoverable frontmatter', () => {
+  for (const skillId of [
+    'recruitment',
+    'recruitment-active',
+    'recruitment-passive',
+    'recruitment-comm'
+  ]) {
+    const content = read(`skills/${skillId}/SKILL.md`);
+    const frontmatter = content.match(/^---\r?\n([\s\S]*?)\r?\n---/u)?.[1] ?? '';
+
+    assert.match(frontmatter, new RegExp(`^name:\\s*${skillId}\\s*$`, 'mu'));
+    assert.match(frontmatter, /^description:\s*.+$/mu);
+  }
+});
+
+test('subskills resolve shared references from the recruitment Skill bundle', () => {
+  for (const skillId of ['recruitment-active', 'recruitment-passive', 'recruitment-comm']) {
+    const content = read(`skills/${skillId}/SKILL.md`);
+    assert.match(content, /\.\.\/recruitment\/references\//u, skillId);
+  }
+});
+
+test('migrated resources do not retain Hermes or Next API paths', () => {
+  const resourcePaths = [
+    'skills/recruitment/SKILL.md',
+    'skills/recruitment-active/SKILL.md',
+    'skills/recruitment-passive/SKILL.md',
+    'skills/recruitment-comm/SKILL.md',
+    'skills/recruitment/references/data-schema.md',
+    'skills/recruitment/references/message-templates.md',
+    'skills/recruitment/references/boss-zhipin-web-map.md',
+    'skills/recruitment/references/zhilian-web-map.md',
+    'skills/recruitment/references/qiancheng-web-map.md',
+    'skills/recruitment/views/index.html'
+  ];
+
+  for (const relativePath of resourcePaths) {
+    const content = read(relativePath);
+    assert.doesNotMatch(content, /\.claude[\\/]skills[\\/]recruitment/u, relativePath);
+    assert.doesNotMatch(content, /\/api\/skill\/data\//u, relativePath);
+
+    if (relativePath.endsWith('/SKILL.md')) {
+      assert.match(content, /\.dsh[\\/]data[\\/]recruitment/u, relativePath);
+    }
+
+    if (relativePath === 'skills/recruitment/views/index.html') {
+      assert.match(content, /\/skillui\/api\/recruitment\/data\//u, relativePath);
+    }
+  }
+});
+
+test('package metadata stays a plain Skill pack without a DSH plugin manifest', () => {
+  const packageJson = JSON.parse(read('package.json'));
+
+  assert.equal(packageJson.name, 'dsh-recruitment-skill-pack');
+  assert.equal('dsh' in packageJson, false);
+  assert.ok(packageJson.files.includes('skills'));
+  assert.equal(existsSync(resolve(ROOT, 'dsh.plugin.json')), false);
+  assert.equal(existsSync(resolve(ROOT, 'cordis.patch.yml')), false);
+});
+
+test('recruitment UI manifest points to the shared Skill UI runtime', () => {
+  const manifest = JSON.parse(read('skills/recruitment/skillui/manifest.json'));
+
+  assert.equal(manifest.skillId, 'recruitment');
+  assert.equal(manifest.entry, 'views/index.html');
+  assert.ok(Array.isArray(manifest.commands));
+  assert.ok(manifest.commands.includes('position.pause'));
+  assert.ok(manifest.commands.includes('candidate.markHandled'));
+});
+
+test('README documents npx skills as the recruitment installation path', () => {
+  const readme = read('README.md');
+
+  assert.match(readme, /npx skills add jaikensai888\/dsh-recruitment --all -g -y/u);
+  assert.doesNotMatch(readme, /dsh plugin --profile/u);
+});
+
+test('runtime recruitment data is not included in the distributable tree', () => {
+  assert.equal(existsSync(resolve(ROOT, 'data')), false);
+  assert.equal(existsSync(resolve(ROOT, 'resumes')), false);
+});
