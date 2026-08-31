@@ -90,6 +90,22 @@ test('migrated resources do not retain Hermes or Next API paths', () => {
   }
 });
 
+test('interactive choices use the DSH text selection protocol', () => {
+  const choiceSkills = [
+    'skills/recruitment/SKILL.md',
+    'skills/recruitment-active/SKILL.md',
+    'skills/recruitment-comm/SKILL.md'
+  ];
+
+  for (const relativePath of choiceSkills) {
+    const content = read(relativePath);
+    assert.doesNotMatch(content, /^\[OPTIONS(?::[^\]]*)?\]\s*$/mu, relativePath);
+    assert.doesNotMatch(content, /^\[\/OPTIONS\]\s*$/mu, relativePath);
+    assert.match(content, /DSH.*选择协议/u, relativePath);
+    assert.match(content, /序号.*标识/u, relativePath);
+  }
+});
+
 test('package metadata stays a plain Skill pack without a DSH plugin manifest', () => {
   const packageJson = JSON.parse(read('package.json'));
 

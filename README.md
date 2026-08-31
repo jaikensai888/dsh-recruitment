@@ -18,6 +18,12 @@ npx skills add jaikensai888/dsh-recruitment --all -g -y
 
 前提是 `npx skills` 的全局安装目录位于 DSH 会扫描的 Skill 根目录中。若本机使用了自定义 Agent 目录，需要在 DSH 配置中加入该目录，或使用 DSH 支持的 Skill 根目录。
 
+## DSH 中的选择交互
+
+聊天中的选择使用普通 Markdown，不使用旧版 `[OPTIONS:...]` 标记。单选会显示序号、稳定标识和说明；多选时用逗号分隔多个序号或标识，例如 `1,2` 或 `boss,zhilian`。DSH 会话可以直接回复序号或稳定标识，Skill 会先完成转换和校验，再执行招聘流程。
+
+招聘工作台中的岗位状态、候选人和简历交互仍由 `dsh-skillui` 的 HTML View 提供；聊天选择用于平台同步、流程分支和高风险发送确认。
+
 ## 运行模型
 
 ```text
