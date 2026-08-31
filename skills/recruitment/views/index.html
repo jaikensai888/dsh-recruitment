@@ -1050,9 +1050,55 @@
         '<div class="detail-content" id="detail-content"></div>' +
       '</div>';
 
+    // ── Runtime identity and data bridge ──
+    // dsh-skillui appends these values when it opens the View for a session.
+    var runtimeQuery = new URLSearchParams(window.location.search);
+    var runtimeIdentity = {
+      sessionId: runtimeQuery.get('sessionId') || '',
+      skillId: runtimeQuery.get('skillId') || 'recruitment',
+      workflowId: runtimeQuery.get('workflowId') || ''
+    };
+    var commandSequence = 0;
+
+    function runtimeQueryString() {
+      return new URLSearchParams(runtimeIdentity).toString();
+    }
+    function encodedPath(path) {
+      return String(path).split('/').map(function(part) { return encodeURIComponent(part); }).join('/');
+    }
+    function dataUrl(path) {
+      return '/skillui/api/data/' + encodeURIComponent(runtimeIdentity.skillId) + '/' + encodedPath(path) + '?' + runtimeQueryString();
+    }
+    function resourceUrl(path) {
+      return '/skillui/api/resource/' + encodeURIComponent(runtimeIdentity.skillId) + '/' + encodedPath(path) + '?' + runtimeQueryString();
+    }
+    function postSkillCommand(type, payload) {
+      commandSequence += 1;
+      window.parent.postMessage({
+        type: 'dsh-skillui:command',
+        identity: runtimeIdentity,
+        command: {
+          type: type,
+          requestId: runtimeIdentity.sessionId + ':' + Date.now() + ':' + commandSequence,
+          payload: payload || {}
+        }
+      }, window.location.origin);
+    }
+
+    window.addEventListener('message', function(event) {
+      if (event.origin !== window.location.origin || event.source !== window.parent) return;
+      var message = event.data;
+      if (!message || message.type !== 'dsh-skillui:command-result' || !message.ok) {
+        if (message && message.type === 'dsh-skillui:command-result' && !message.ok) {
+          console.warn('Skill UI command failed:', message.error || 'unknown error');
+        }
+        return;
+      }
+    });
+
     // ── Data ──
     async function loadData(path) {
-      var res = await fetch('/skillui/api/recruitment/data/' + path);
+      var res = await fetch(dataUrl(path));
       if (!res.ok) return null;
       return res.json();
     }
@@ -1572,7 +1618,7 @@
       render();
 
       var page = 1;
-      var baseUrl = '/skillui/api/recruitment/data/resumes/' + candidateId + '/';
+      var baseUrl = resourceUrl('resumes/' + candidateId + '/');
       while (true) {
         var url = baseUrl + page + '.png';
         try {
@@ -1587,7 +1633,7 @@
         var candidate = window._candidates.find(function(c) { return c.id === candidateId; });
         if (candidate && candidate.resumeImages && candidate.resumeImages.length > 0) {
           candidate.resumeImages.forEach(function(imgPath, idx) {
-            resumeImages.push({ url: '/skillui/api/recruitment/data/' + imgPath, loaded: false, error: false, page: idx + 1 });
+            resumeImages.push({ url: resourceUrl(imgPath), loaded: false, error: false, page: idx + 1 });
           });
         }
       }
@@ -1654,12 +1700,10 @@
       var cand = window._candidates && window._candidates.find(function(c) { return c.id === candidateId; });
       if (cand && cand.hasPendingMessage && !pendingClearIds[candidateId]) {
         pendingClearIds[candidateId] = true;
-        window.parent.postMessage({
-          type: 'skill-action',
-          action: 'mark-candidate-handled',
+        postSkillCommand('candidate.markHandled', {
           candidateId: candidateId,
           candidateName: cand.name || ''
-        }, '*');
+        });
       }
       render();
       loadResumeImages(candidateId);
@@ -1677,12 +1721,10 @@
       var pos = positions ? positions.find(function(p) { return p.id === positionId; }) : null;
       var positionTitle = pos ? pos.title : positionId;
 
-      window.parent.postMessage({
-        type: 'skill-action',
-        action: action,
+      postSkillCommand('position.' + action, {
         positionId: positionId,
         positionTitle: positionTitle
-      }, '*');
+      });
 
       if (action === 'resume' || action === 'restart') {
         restartPolling();

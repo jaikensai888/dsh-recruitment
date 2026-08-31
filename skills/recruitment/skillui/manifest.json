@@ -4,8 +4,18 @@
   "title": "招聘工作台",
   "entry": "views/index.html",
   "state": {
-    "mode": "session-projection",
+    "mode": "workspace-json",
+    "root": ".dsh/data/recruitment",
+    "files": {
+      "positions": "positions.json",
+      "candidates": "candidates.json",
+      "passiveState": "passive-state.json"
+    },
     "pollIntervalMs": 5000
+  },
+  "resources": {
+    "root": ".dsh/data/recruitment",
+    "allow": ["resumes/**"]
   },
   "commands": [
     "position.pause",

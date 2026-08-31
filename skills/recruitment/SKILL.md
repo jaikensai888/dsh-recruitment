@@ -39,6 +39,26 @@ triggers:
 
 标记放在回复末尾。
 
+## Skill UI 工作台激活
+
+除删除/清空最高优先级路由外，当进入招聘工作台、开始执行招聘流程，或用户明确要求查看招聘工作台时，调用通用工具 `skillui_open` 一次：
+
+```json
+{
+  "skillId": "recruitment",
+  "workflowId": "recruitment:{当前流程或岗位ID}"
+}
+```
+
+`skillui_open` 会在当前会话的 DSH 侧边栏打开同级的「Skill UI」Tab，并加载本 Skill 声明的 `skillui/manifest.json` 与 HTML View。招聘 Skill 继续负责读取、写入 `.dsh/data/recruitment/`、浏览器操作和业务判断；不要调用 `dsh plugin`，也不要自行创建新的插件 Host。View 中的按钮会通过 `skillui_open` 建立的会话桥回传为普通招聘指令，再由本 Skill 执行并写回数据。
+
+当收到带有 `[DSH Skill UI command]`、`skillId`、`workflowId`、`command` 和 `payload` 的会话输入时，按以下映射直接执行对应状态变更，不要把它当成新的招聘需求重新路由：
+
+- `position.pause` / `position.resume` / `position.restart` / `position.stop`：根据 `payload.positionId` 更新对应岗位的 `status`；
+- `candidate.markHandled`：根据 `payload.candidateId` 将对应候选人的 `hasPendingMessage` 更新为 `false`，不改变其他状态；
+- 命令缺少目标、目标不存在或不在本 Skill 当前允许的岗位/候选人范围内时，报告失败原因，不写入数据；
+- 成功执行后重新读取数据并保留对应的任务生命周期 HTML 标记。
+
 ## 删除任务（最高优先级，路由最先判断）
 
 **当用户意图是删除/清空/重置所有招聘任务或数据时（关键词：删除、清空、重置、删除任务、清空岗位、清空候选人、"删除「招聘任务」的所有任务数据" 等），必须立即执行本节，且是路由的第一优先级——优先于任何子技能路由与 Phase 流程。**

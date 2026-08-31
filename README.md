@@ -6,11 +6,15 @@
 
 ## 安装
 
+`dsh-skillui` 是 DSH 中一次性安装的通用运行时；它负责提供同级的「Skill UI」Tab。招聘包本身仍然只按普通 Skill 安装，不需要为招聘重复执行 `dsh plugin`。
+
+如果当前 DSH 还没有安装 `dsh-skillui`，先按该插件仓库的发布方式安装一次；已经可以看到「Skill UI」Tab 时跳过这一步。
+
 ```bash
 npx skills add jaikensai888/dsh-recruitment --all -g -y
 ```
 
-安装完成后，DSH 应该能够发现 `recruitment` 及其子 Skill；打开 `dsh-skillui` 的 `Skill UI` Tab 时，由 Skill 的 `skillui/manifest.json` 指定招聘工作台页面。
+安装完成后，DSH 会发现 `recruitment` 及其子 Skill。用户触发招聘流程后，入口 Skill 调用 `skillui_open`，`dsh-skillui` 才会为当前会话打开招聘工作台页面。
 
 前提是 `npx skills` 的全局安装目录位于 DSH 会扫描的 Skill 根目录中。若本机使用了自定义 Agent 目录，需要在 DSH 配置中加入该目录，或使用 DSH 支持的 Skill 根目录。
 
@@ -23,14 +27,16 @@ npx skills add
     ↓
 DSH Skill Provider 发现 SKILL.md
     ↓
-dsh-skillui 读取 skillui/manifest.json
+招聘 Skill 调用 skillui_open
     ↓
-Skill UI Tab 加载 views/index.html
+dsh-skillui 校验并读取 skillui/manifest.json
     ↓
-View 通过会话事件/结构化命令与招聘 Skill 交互
+当前会话的 Skill UI Tab 加载 views/index.html
+    ↓
+View 通过会话命令与招聘 Skill 交互
 ```
 
-招聘 Skill 不需要额外注册 DSH Plugin；`dsh-skillui` 属于已经安装的一次性基础运行时。
+招聘 Skill 不需要额外注册 DSH Plugin；`dsh-skillui` 属于已经安装的一次性基础运行时。View 的每次打开都会绑定 `sessionId`、`skillId` 和 `workflowId`，不会把内容打开到其他会话。
 
 ## 目录结构
 
@@ -53,17 +59,17 @@ dsh-recruitment/
 
 ## 数据安全边界
 
-职位、候选人、聊天记录和简历图片属于运行时数据，不提交到 Git，也不随 Skill 更新覆盖。仓库只提供 schema 和空数据模板。当前默认数据目录为工作区下的 `.dsh/data/recruitment/`，正式接入前需要在 `dsh-skillui` 的运行时协议中确认数据投影和资源访问方式。
+职位、候选人、聊天记录和简历图片属于运行时数据，不提交到 Git，也不随 Skill 更新覆盖。仓库只提供 schema 和空数据模板。当前默认数据目录为工作区下的 `.dsh/data/recruitment/`；View 只能通过 `dsh-skillui` 声明的 JSON 投影和 `resumes/**` 资源接口访问，不能直接读取本地文件系统。
 
 ## 当前状态
 
 - [x] 迁移四个招聘 Skill。
 - [x] 迁移五份招聘 references。
 - [x] 迁移招聘 View。
-- [x] 增加 `skillui/manifest.json` 初版协议。
+- [x] 增加 `skillui/manifest.json`（workspace JSON 投影、命令和简历资源白名单）。
 - [x] 增加安装结构契约测试。
-- [ ] 让 `dsh-skillui` 自动发现已安装 Skill 的 UI manifest。
-- [ ] 接入会话状态投影和结构化 UI 命令。
+- [x] 让 `dsh-skillui` 自动发现已安装 Skill 的 UI manifest。
+- [x] 接入工作区状态投影、简历资源和会话命令桥。
 - [ ] 在 DSH Desktop 中完成端到端测试。
 
 ## 参考

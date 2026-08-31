@@ -84,7 +84,8 @@ test('migrated resources do not retain Hermes or Next API paths', () => {
     }
 
     if (relativePath === 'skills/recruitment/views/index.html') {
-      assert.match(content, /\/skillui\/api\/recruitment\/data\//u, relativePath);
+      assert.match(content, /\/skillui\/api\/data\//u, relativePath);
+      assert.match(content, /\/skillui\/api\/resource\//u, relativePath);
     }
   }
 });
@@ -104,9 +105,21 @@ test('recruitment UI manifest points to the shared Skill UI runtime', () => {
 
   assert.equal(manifest.skillId, 'recruitment');
   assert.equal(manifest.entry, 'views/index.html');
+  assert.equal(manifest.state.mode, 'workspace-json');
+  assert.equal(manifest.state.root, '.dsh/data/recruitment');
+  assert.equal(manifest.state.files.positions, 'positions.json');
+  assert.deepEqual(manifest.resources.allow, ['resumes/**']);
   assert.ok(Array.isArray(manifest.commands));
   assert.ok(manifest.commands.includes('position.pause'));
   assert.ok(manifest.commands.includes('candidate.markHandled'));
+});
+
+test('recruitment entry Skill explicitly activates the shared Skill UI', () => {
+  const skill = read('skills/recruitment/SKILL.md');
+
+  assert.match(skill, /skillui_open/u);
+  assert.match(skill, /"skillId":\s*"recruitment"/u);
+  assert.match(skill, /不要调用 `dsh plugin`/u);
 });
 
 test('README documents npx skills as the recruitment installation path', () => {
