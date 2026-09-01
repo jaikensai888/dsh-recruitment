@@ -276,7 +276,10 @@ DSH Desktop 不解析旧版 `[OPTIONS:...]` 标记。所有需要用户选择的
 
 #### Step 6a：逐平台登录
 
-1. 读取对应 web-map（`references/{platform}-web-map.md`）获取 URL 和操作指引
+1. 按下表读取对应 web-map 获取 URL 和操作指引。**禁止把平台标识直接拼接成文件名**：
+   - `boss` → `references/boss-zhipin-web-map.md`
+   - `zhilian` → `references/zhilian-web-map.md`
+   - `qiancheng` → `references/qiancheng-web-map.md`
 2. 导航到该平台企业端首页
 3. 检测登录状态（方法见各 web-map 第 2 节）
 4. 未登录 → 提示用户登录，等待确认

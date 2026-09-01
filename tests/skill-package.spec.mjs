@@ -118,6 +118,48 @@ test('interactive choices use the DSH text selection protocol', () => {
   }
 });
 
+test('active recruitment stages qualified candidates before screenshots and send confirmation', () => {
+  const content = read('skills/recruitment-active/SKILL.md');
+  const scoring = content.indexOf('### 3.2 评分');
+  const staging = content.indexOf('### 3.2.1 候选人预登记（先同步 Skill UI）');
+  const screenshots = content.indexOf('### 3.3 简历截图保存');
+  const confirmation = content.indexOf('### 3.4.5 打招呼发送前确认');
+
+  assert.ok(scoring >= 0, 'scoring section must exist');
+  assert.ok(staging > scoring, 'candidate staging must follow scoring');
+  assert.ok(screenshots > staging, 'screenshots must follow candidate staging');
+  assert.ok(confirmation > screenshots, 'send confirmation must follow screenshots');
+
+  const stagingSection = content.slice(staging, screenshots);
+  assert.match(stagingSection, /仅对 `score\s*≥\s*5`/u);
+  assert.match(stagingSection, /立即.*candidates\.json/u);
+  assert.match(stagingSection, /status.*`new`/u);
+  assert.match(stagingSection, /deepScreened.*`false`/u);
+  assert.match(stagingSection, /resumeImages.*\[\]/u);
+  assert.match(stagingSection, /conversation.*\[\]/u);
+  assert.match(stagingSection, /candidateCount.*(?:\+1|增加\s*1)/u);
+  assert.match(stagingSection, /每位候选人/u);
+
+  const postConfirmation = content.slice(confirmation);
+  assert.match(postConfirmation, /更新同一条候选人记录/u);
+  assert.match(postConfirmation, /不再追加新的候选人记录/u);
+});
+
+test('candidate schema defines the staged record lifecycle used by active recruitment', () => {
+  const content = read('skills/recruitment/references/data-schema.md');
+  const lifecycle = content.indexOf('### 候选人落盘时机与阶段状态');
+
+  assert.ok(lifecycle >= 0, 'candidate lifecycle section must exist');
+  const section = content.slice(lifecycle, content.indexOf('### 候选人状态', lifecycle));
+  assert.match(section, /评分.*≥\s*5/u);
+  assert.match(section, /立即.*candidates\.json/u);
+  assert.match(section, /status:\s*"new"/u);
+  assert.match(section, /deepScreened:\s*false/u);
+  assert.match(section, /resumeImages:\s*\[\]/u);
+    assert.match(section, /发送.*确认/u);
+  assert.match(section, /candidateCount/u);
+});
+
 test('package metadata stays a plain Skill pack without a DSH plugin manifest', () => {
   const packageJson = JSON.parse(read('package.json'));
 
@@ -170,6 +212,34 @@ test('browser instructions use the DSH-qualified Hangwin MCP tool namespace', ()
 
     assert.doesNotMatch(content, /mcp_chrome/u, relativePath);
     assert.match(content, /mcp__chrome__/u, relativePath);
+  }
+});
+
+test('browser workflows use explicit platform-to-web-map paths', () => {
+  const workflowSkills = [
+    'skills/recruitment/SKILL.md',
+    'skills/recruitment-active/SKILL.md',
+    'skills/recruitment-passive/SKILL.md',
+    'skills/recruitment-comm/SKILL.md'
+  ];
+  const webMapFiles = [
+    'boss-zhipin-web-map.md',
+    'zhilian-web-map.md',
+    'qiancheng-web-map.md'
+  ];
+
+  for (const relativePath of workflowSkills) {
+    const content = read(relativePath);
+
+    assert.doesNotMatch(
+      content,
+      /references\/\{platform\}-web-map\.md/u,
+      `${relativePath} must not leave platform path resolution to string interpolation`
+    );
+
+    for (const webMapFile of webMapFiles) {
+      assert.match(content, new RegExp(webMapFile), `${relativePath}: ${webMapFile}`);
+    }
   }
 });
 

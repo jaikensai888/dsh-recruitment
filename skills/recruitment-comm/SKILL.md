@@ -13,7 +13,10 @@ description: "沟通管理子技能 — 候选人对话查询、跟进消息、�
 - 候选人数据：`.dsh/data/recruitment/candidates.json`
 - 数据 Schema：`../recruitment/references/data-schema.md`
 - 消息模板：`../recruitment/references/message-templates.md`
-- 平台操作手册：`../recruitment/references/{platform}-web-map.md`
+- 平台操作手册（必须按下表读取，禁止把平台标识直接拼接成文件名）：
+  - `boss` → `../recruitment/references/boss-zhipin-web-map.md`
+  - `zhilian` → `../recruitment/references/zhilian-web-map.md`
+  - `qiancheng` → `../recruitment/references/qiancheng-web-map.md`
 
 **前置条件：**
 - `.dsh/data/recruitment/candidates.json` 中已有候选人数据

@@ -14,7 +14,10 @@ description: "主动招聘子技能 — 多平台候选人搜索、评分、简�
 - 简历截图：`.dsh/data/recruitment/resumes/{candidateId}/`
 - 数据 Schema：`../recruitment/references/data-schema.md`
 - 消息模板：`../recruitment/references/message-templates.md`
-- 平台操作手册：`../recruitment/references/{platform}-web-map.md`
+- 平台操作手册（必须按下表读取，禁止把平台标识直接拼接成文件名）：
+  - `boss` → `../recruitment/references/boss-zhipin-web-map.md`
+  - `zhilian` → `../recruitment/references/zhilian-web-map.md`
+  - `qiancheng` → `../recruitment/references/qiancheng-web-map.md`
 
 **前置条件：**
 - `positions.json` 中存在 `status: "active"` 的岗位
@@ -46,7 +49,7 @@ description: "主动招聘子技能 — 多平台候选人搜索、评分、简�
 ## 执行流程总览
 
 ```
-（选岗位 + 选规模）→ 读取岗位数据 → 遍历平台 → 搜索候选人 → 评分筛选 → 截图保存 → 打招呼（发送前确认）→ 写入数据
+（选岗位 + 选规模）→ 读取岗位数据 → 遍历平台 → 搜索候选人 → 评分筛选 → 预登记候选人（立即同步 Skill UI）→ 截图补全 → 打招呼（发送前确认）→ 更新同一条记录
 ```
 
 ## DSH 选择协议
@@ -177,33 +180,75 @@ DSH Desktop 使用普通 Markdown 展示聊天选择，不解析旧版 `[OPTIONS
 
 **评分结果：**
 - `score < 5` → **跳过**，不保存，处理下一位候选人
-- `score ≥ 5` → 继续（保存截图 + 打招呼）
+- `score ≥ 5` → 先执行 3.2.1 预登记，再继续截图和打招呼流程
 
-### 3.3 简历截图保存
+### 3.2.1 候选人预登记（先同步 Skill UI）
+
+**仅对 `score ≥ 5` 且未命中去重键的候选人执行。** 预登记是本地数据写入，不是外发动作，不需要等待用户确认打招呼。
+
+对每位候选人完成评分后，必须立即将候选人预登记到 `.dsh/data/recruitment/candidates.json`，再处理下一位候选人、截图或展示打招呼确认。**不要只把候选人和评分输出到聊天后等待确认；聊天输出不会自动同步到 Skill UI。**
+
+预登记记录至少包含以下字段：
+
+```json
+{
+  "id": "cand-xxxx",
+  "candidateNo": 1,
+  "name": "张**",
+  "platform": "boss",
+  "platformUserId": "12345678",
+  "channel": "active",
+  "positionId": "pos-xxxx",
+  "status": "new",
+  "score": 8,
+  "deepScreened": false,
+  "experience": 5,
+  "education": "本科",
+  "skills": ["产品规划", "数据分析"],
+  "resumeImages": [],
+  "workHistory": [],
+  "matchDetails": {},
+  "summary": "AI 生成的候选人摘要。",
+  "conversation": [],
+  "createdAt": "2026-06-05T10:00:00.000Z"
+}
+```
+
+- `candidateNo` 仍按同一 `positionId` 下的最大编号 +1 计算；写入后把该编号加入本轮去重集合。
+- 预登记后，Skill UI 会在下一次轮询中显示该候选人；此时 `status` 保持 `new`，`deepScreened` 必须为 `false`，`resumeImages` 必须为空数组。
+- 每成功新增一条候选人记录，立即将对应岗位的 `candidateCount` 增加 1；重复候选人、低分候选人不增加，后续发送成功也不再增加。
+- 如果一次提取了多位候选人，仍按“每位评分后立即写入”的顺序落盘，不能等整批完成或等用户确认后再统一写入。
+
+### 3.3 简历截图保存（更新预登记记录）
 
 **仅对 score ≥ 5 的候选人执行：**
 
-1. 创建截图目录：`.dsh/data/recruitment/resumes/{candidateId}/`
+1. 使用 3.2.1 已创建的 `candidateId`，不要为同一候选人重新生成第二条记录或第二个编号。
+2. 创建截图目录：`.dsh/data/recruitment/resumes/{candidateId}/`
    - `candidateId` 格式：`cand-{4位随机字符串}`
-2. 点击打开候选人简历详情页/弹窗
-3. 等待页面加载完成（等待简历内容元素出现）
-4. 滚动截图 5-7 张：
+3. 点击打开候选人简历详情页/弹窗
+4. 等待页面加载完成（等待简历内容元素出现）
+5. 滚动截图 5-7 张：
    ```
    `mcp__chrome__chrome_computer` → screenshot → 保存到 `.dsh/data/recruitment/resumes/{candidateId}/1.png`
    滚动页面 → screenshot → 2.png
    ... 重复 5-7 次
    ```
-5. 关闭简历详情页/弹窗
-6. 验证截图文件：确认 `resumeImages` 数组非空
-7. 截图路径格式（相对于 `data/` 目录）：`resumes/{candidateId}/{序号}.png`
+6. 关闭简历详情页/弹窗
+7. 验证截图文件：确认 `resumeImages` 数组非空
+8. 截图路径格式（相对于 `data/` 目录）：`resumes/{candidateId}/{序号}.png`
 
 **截图要求：** 必须 5-7 张，覆盖简历全部内容。`resumeImages` 非空才可标记 `deepScreened: true`。
 
-### 3.4 写入候选人数据
+截图完成后，立即更新 `candidates.json` 中同一个 `candidateId` 的记录：写入 `resumeImages`，并将 `deepScreened` 改为 `true`。不要追加新的候选人记录。
 
-**编号计算：** `candidateNo` = 同 `positionId` 下已有候选人的最大 `candidateNo` + 1（无已有候选人则为 1）。从 `candidates.json` 中查询得出，不要自行猜测。
+### 3.4 候选人数据补全与幂等更新
 
-将候选人数据追加到 `.dsh/data/recruitment/candidates.json`：
+候选人已经在 3.2.1 预登记。此处只补全并更新同一条记录，不得再次追加候选人。
+
+**编号计算：** 预登记时计算 `candidateNo` = 同 `positionId` 下已有候选人的最大 `candidateNo` + 1（无已有候选人则为 1）。从 `candidates.json` 中查询得出，不要自行猜测。
+
+将截图、完整工作经历、匹配明细和摘要更新到 `.dsh/data/recruitment/candidates.json` 中对应的 `candidateId`：
 
 ```json
 {
@@ -240,6 +285,8 @@ DSH Desktop 使用普通 Markdown 展示聊天选择，不解析旧版 `[OPTIONS
 
 打招呼属于外发动作，**发送前必须确认**。向用户展示候选人摘要与将发送的平台默认招呼语：
 
+此时待确认候选人已经存在于 `candidates.json`，状态通常为 `new`；本步骤只等待用户选择，不得因为等待确认而延迟或撤销预登记。
+
 ```
 将为以下候选人发送平台默认招呼语：
 - {姓名}（{平台}，{岗位}，评分 {score}）：{一句话匹配亮点}
@@ -264,7 +311,7 @@ DSH Desktop 使用普通 Markdown 展示聊天选择，不解析旧版 `[OPTIONS
 | --- | --- |
 | **确认发送** | 继续下方 Step 3.5 发送 |
 | **接下来5人全部确认** | 本人与后续 4 人免再次确认，直接进入 Step 3.5 发送 |
-| **跳过此人** | **不发送**，候选人保持 `status: "new"`，`conversation` 追加一条 `note`（如 `"用户跳过打招呼"`），不进入 greeted，不更新岗位计数 |
+| **跳过此人** | **不发送**，候选人保持 `status: "new"`，`conversation` 追加一条 `note`（如 `"用户跳过打招呼"`），不进入 greeted，**不再次更新岗位计数** |
 
 ### 3.5 发送打招呼消息
 
@@ -290,11 +337,13 @@ DSH Desktop 使用普通 Markdown 展示聊天选择，不解析旧版 `[OPTIONS
    - `conversation` 数组追加一条 outbound 记录：
      - **智联招聘/前程无忧**：使用 message-templates.md 中对应平台的 greeting 模板（替换变量后的内容）
      - **Boss直聘**：使用平台默认招呼语 `"你好，我们最近有在招{position}，你可以看一下职位信息，如果有兴趣，期待你的回复"`（替换 `{position}` 为岗位标题）
-6. 写入 `.dsh/data/recruitment/candidates.json`
+6. 将上述状态和沟通记录更新同一条候选人记录（同一个 `candidateId`）；候选人已经预登记，**不再追加新的候选人记录**。
 
-### 3.6 更新岗位计数
+### 3.6 岗位计数与一致性
 
-更新 `.dsh/data/recruitment/positions.json` 中对应岗位的 `candidateCount` 字段（+1）。
+`candidateCount` 统计该岗位已经落盘的候选人记录，包含 `new`、`greeted` 等状态。新增候选人在 3.2.1 预登记成功后立即增加 1；截图、确认、发送和状态变化都不再次增加。
+
+每个平台处理完成后重新读取 `candidates.json`，按 `positionId` 统计候选人数量；如 `positions.json` 中的 `candidateCount` 不一致，将其修正为统计结果。
 
 发送标记：`<!-- TASK:update:recruitment:{岗位ID} -->`
 
@@ -331,11 +380,11 @@ Boss直聘：搜索 10 / 达标 6 / 已打招呼 6 / 跳过 4
 3. **优先处理 `deepScreened: false` 的候选人** — 补全截图
 4. 从上次中断的平台/候选人位置继续
 
-**Turn 预算：** 总预算 ~100 turn。如估计剩余 <15 turn，立即保存数据并报告进度。
+**Turn 预算：** 总预算 ~100 turn。如估计剩余 <15 turn，立即把已经完成评分的达标候选人按 3.2.1 预登记并保存，再报告进度；不要等截图、打招呼确认或发送完成后才保存。
 
 ## 执行边界
 
 - **每平台候选人上限：** 所选规模（标准补充 10 默认 / 精简 5 / 扩展 15）
-- **评分阈值：** ≥5 分保存，<5 分跳过
+- **评分阈值：** ≥5 分在截图和外发动作前先保存预登记记录，<5 分跳过
 - **去重键：** `positionId` + `platform` + `platformUserId`
 - **简历截图：** 5-7 张，`resumeImages` 非空才可标记 `deepScreened: true`

@@ -197,6 +197,16 @@ lastVerified: 2026-06-23
 | `conversation` | array | 否 | 沟通记录数组（见下方 conversation 说明） |
 | `createdAt` | string | 是 | 创建时间，ISO 8601 格式 |
 
+### 候选人落盘时机与阶段状态
+
+主动招聘中，评分达到 `≥5` 的新候选人必须在截图和发送打招呼确认之前，立即预登记到 `.dsh/data/recruitment/candidates.json`。聊天中的候选人列表不属于持久化数据，不能替代文件写入。
+
+- 预登记记录使用 `status: "new"`、`deepScreened: false`、`resumeImages: []` 和空的 `conversation`；同时保存候选人的平台 ID、岗位 ID、评分、技能、工作经历和匹配明细。
+- 预登记成功后，Skill UI 会在下一次轮询中显示候选人；截图完成后更新同一条记录，不得重新追加。
+- 发送打招呼前仍必须等待用户确认。确认不会改变预登记状态；发送成功后只更新同一条记录的 `status` 和 `conversation`。
+- `positions.json` 的 `candidateCount` 统计已落盘候选人记录，在预登记成功时增加一次；重复、低分候选人和后续状态变化不重复计数。
+- `score < 5` 或命中去重键的候选人不创建新记录。
+
 ### 候选人状态
 
 | 状态值 | 中文显示 | 说明 |

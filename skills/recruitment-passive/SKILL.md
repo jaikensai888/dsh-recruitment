@@ -30,7 +30,10 @@ description: "被动招聘子技能 — 用户手动触发多平台未读消息�
 - 简历截图：`.dsh/data/recruitment/resumes/{candidateId}/`
 - 数据 Schema：`../recruitment/references/data-schema.md`
 - 消息模板：`../recruitment/references/message-templates.md`
-- 平台操作手册：`../recruitment/references/{platform}-web-map.md`
+- 平台操作手册（必须按下表读取，禁止把平台标识直接拼接成文件名）：
+  - `boss` → `../recruitment/references/boss-zhipin-web-map.md`
+  - `zhilian` → `../recruitment/references/zhilian-web-map.md`
+  - `qiancheng` → `../recruitment/references/qiancheng-web-map.md`
 
 **前置条件：**
 - `positions.json` 中存在 `status: "active"` 的岗位
