@@ -1,16 +1,21 @@
 {
-  "name": "dsh-recruitment-skill-pack",
-  "version": "0.1.0",
+  "name": "dsh-recruitment",
+  "version": "0.2.0",
   "description": "Recruitment Skill pack with a Skill UI view for DSH.",
-  "private": true,
   "type": "module",
+  "bin": {
+    "dsh-recruitment": "./bin/dsh-recruitment.mjs"
+  },
   "files": [
+    "bin",
     "skills",
-    "docs",
+    "docs/dsh-mcp-chrome-setup.md",
+    "docs/architecture.md",
+    "docs/recruitment-runtime-flow.md",
     "README.md"
   ],
   "scripts": {
-    "test": "node --test tests/skill-package.spec.mjs"
+    "test": "node --test tests/skill-package.spec.mjs tests/dsh-recruitment-cli.spec.mjs"
   },
   "engines": {
     "node": ">=20"

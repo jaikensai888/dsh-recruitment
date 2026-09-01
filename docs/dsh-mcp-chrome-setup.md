@@ -1,6 +1,6 @@
-# 在 DSH 中接入现有 `hangwin/mcp-chrome`
+# 在 DSH Desktop 中接入现有 `hangwin/mcp-chrome`
 
-本 Skill 包继续使用现有的 `hangwin/mcp-chrome`。它负责连接当前 Chrome、保留招聘平台登录状态并提供浏览器工具；DSH 只负责通过 `@deepseek-ai/dsh-mcp-client` 将这些工具注册到当前 Profile。
+本 Skill 包继续使用现有的 `hangwin/mcp-chrome`。它负责连接当前 Chrome、保留招聘平台登录状态并提供浏览器工具；DSH Desktop 只负责通过 `@deepseek-ai/dsh-mcp-client` 将这些工具注册到当前 Profile。默认使用 `desktop` Profile。
 
 ## 1. 准备 `mcp-chrome`
 
@@ -32,26 +32,59 @@ dsh --version
 DSH 通常已经携带 `@deepseek-ai/dsh-mcp-client`。如果启动时提示无法解析该包，再安装与 DSH 完全相同的版本：
 
 ```bash
-dsh plugin --profile web add @deepseek-ai/dsh-mcp-client@<与 dsh --version 相同的版本>
+dsh plugin --profile desktop add @deepseek-ai/dsh-mcp-client@<与 dsh --version 相同的版本>
 ```
+
+上面的命令只在 DSH Profile 没有携带 `@deepseek-ai/dsh-mcp-client` 时使用。它负责安装 Profile 依赖，不是招聘 Skill 的安装命令。
 
 不要直接安装不匹配的 `latest`，避免 Profile 依赖版本冲突。
 
-## 3. 配置 Web Profile
+## 3. 配置 DSH Desktop Profile
 
-编辑当前 DSH 的 Web Profile 配置文件：
+### 推荐：使用 setup 命令
+
+安装招聘 Skill 后，可以让包内 CLI 自动创建或更新配置：
+
+```bash
+npx skills add jaikensai888/dsh-recruitment --all -g -y
+npx dsh-recruitment setup
+```
+
+命令默认写入：
 
 ```text
-$DSH_HOME/profiles/web/cordis.patch.yml
+$DSH_HOME/profiles/desktop/cordis.patch.yml
 ```
 
 Windows 下如果没有设置 `DSH_HOME`，通常对应：
 
 ```text
-C:\Users\<用户名>\.dsh\profiles\web\cordis.patch.yml
+C:\Users\<用户名>\.dsh\profiles\desktop\cordis.patch.yml
 ```
 
-不要覆盖原文件，只在现有内容末尾追加：
+`setup` 会保留其他顶层 patch，更新已有的 `mcp-chrome-hangwin` 条目，并在修改前创建 `cordis.patch.yml.bak`。它只配置 DSH，不会安装 Chrome 扩展、bridge 或 `dsh-skillui`。
+
+如果要配置 Web Profile，显式指定：
+
+```bash
+npx dsh-recruitment setup --profile web
+```
+
+### 手动配置
+
+编辑当前 DSH Desktop 的 Profile 配置文件：
+
+```text
+$DSH_HOME/profiles/desktop/cordis.patch.yml
+```
+
+Windows 下如果没有设置 `DSH_HOME`，通常对应：
+
+```text
+C:\Users\<用户名>\.dsh\profiles\desktop\cordis.patch.yml
+```
+
+不要覆盖原文件，只在现有顶层 YAML 数组末尾追加：
 
 ```yaml
 - insert:
@@ -84,7 +117,7 @@ mcp__chrome__chrome_keyboard
 先检查 Profile 配置树：
 
 ```bash
-dsh --profile web --dump-config
+dsh --profile desktop --dump-config
 ```
 
 确认输出中存在 `mcp-chrome-hangwin` 后，重启 DSH Desktop。新增 MCP 行在宿主重启后最可靠地生效。
@@ -101,7 +134,7 @@ dsh --profile web --dump-config
 npx skills add jaikensai888/dsh-recruitment --all -g -y
 ```
 
-`npx skills add` 安装招聘流程；Profile 中的 MCP 配置提供浏览器能力，两者职责不同。
+`npx skills add` 安装招聘流程；`npx dsh-recruitment setup` 或手动 Profile 配置提供浏览器能力，两者职责不同。`dsh-skillui` 仍然是单独安装的一次性通用运行时。
 
 ## 5. 兼容性注意事项
 

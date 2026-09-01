@@ -1,6 +1,6 @@
 # dsh-recruitment
 
-一个可直接安装的招聘 Skill 包，包含招聘流程、references、Skill UI 描述和招聘工作台 View。
+一个可直接安装的招聘 Skill 包，包含招聘流程、references、Skill UI 描述、招聘工作台 View，以及用于接入 DSH MCP 配置的 `dsh-recruitment setup` 命令。
 
 本仓库不是 DSH Plugin。`dsh-skillui` 是已经安装在 DSH 中的通用 UI Runtime；本仓库只提供 Skill 内容和 Skill UI 资源。
 
@@ -12,7 +12,23 @@
 
 ```bash
 npx skills add jaikensai888/dsh-recruitment --all -g -y
+npx dsh-recruitment setup
 ```
+
+两条命令的职责不同：
+
+- `npx skills add ...` 安装 `recruitment` 及其子 Skill、references 和 Skill UI 文件。
+- `npx dsh-recruitment setup` 为 DSH Desktop 的 `desktop` Profile 写入 `mcp-chrome` 配置，使招聘 Skill 可以调用 `mcp__chrome__*` 工具。
+
+`setup` 默认操作 `~/.dsh/profiles/desktop/cordis.patch.yml`，会保留其他顶层配置，并在修改已有文件前创建 `.bak` 备份。它不会安装 `dsh-skillui`、Chrome 扩展或 `mcp-chrome` bridge，也不需要执行 `dsh plugin`。
+
+如果使用其他 Profile：
+
+```bash
+npx dsh-recruitment setup --profile web
+```
+
+`npx dsh-recruitment setup` 从 npm 包解析；仅把代码 push 到 GitHub 并不会自动发布 npm 包。首次公开使用前，需要由维护者单独发布 `dsh-recruitment`，本仓库不在安装命令中自动执行 `npm publish`。
 
 安装完成后，DSH 会发现 `recruitment` 及其子 Skill。用户触发招聘流程后，入口 Skill 调用 `skillui_open`，`dsh-skillui` 才会为当前会话打开招聘工作台页面。
 
@@ -29,9 +45,33 @@ npm install -g mcp-chrome-bridge
 mcp-chrome-bridge register
 ```
 
-然后将 `@deepseek-ai/dsh-mcp-client` 的 Streamable HTTP 配置追加到 DSH Web Profile，并重启 DSH Desktop。完整配置、版本检查和验证命令见 [`docs/dsh-mcp-chrome-setup.md`](docs/dsh-mcp-chrome-setup.md)。
+然后将 `@deepseek-ai/dsh-mcp-client` 的 Streamable HTTP 配置追加到 DSH Desktop 的 `desktop` Profile，并重启 DSH Desktop。推荐直接运行上面的 `npx dsh-recruitment setup`；完整配置、手动配置、版本检查和验证命令见 [`docs/dsh-mcp-chrome-setup.md`](docs/dsh-mcp-chrome-setup.md)。
 
 DSH 接入后，招聘 Skill 使用 `mcp__chrome__*` 工具名；`npx skills add` 仍然只负责安装招聘 Skill，不负责安装 DSH Profile 能力。
+
+### 手动配置
+
+如果不使用 `setup` 命令，可以编辑 DSH Desktop 的 Profile 补丁文件：
+
+```text
+C:\Users\<用户名>\.dsh\profiles\desktop\cordis.patch.yml
+```
+
+如果设置了 `DSH_HOME`，将路径中的 `C:\Users\<用户名>\.dsh` 替换为该目录。保留原有内容，只在顶层 YAML 数组末尾追加以下条目；文件为空或内容为 `[]` 时也可以直接使用下面的内容：
+
+```yaml
+- insert:
+    - id: mcp-chrome-hangwin
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: chrome
+        transport: streamable-http
+        url: http://127.0.0.1:12306/mcp
+        toolCallTimeoutMs: 120000
+        failOnStartupError: false
+```
+
+保存后重启 DSH Desktop，并新建会话验证 `mcp__chrome__*` 工具。若需要配置 Web Profile，将路径中的 `desktop` 改为 `web`，或运行 `npx dsh-recruitment setup --profile web`。
 
 ## DSH 中的选择交互
 
@@ -45,6 +85,10 @@ DSH 接入后，招聘 Skill 使用 `mcp__chrome__*` 工具名；`npx skills add
 npx skills add
     ↓
 安装 recruitment Skill 文件
+    ↓
+npx dsh-recruitment setup
+    ↓
+配置 DSH Desktop 的 mcp-chrome Client
     ↓
 DSH Skill Provider 发现 SKILL.md
     ↓
@@ -63,6 +107,8 @@ View 通过会话命令与招聘 Skill 交互
 
 ```text
 dsh-recruitment/
+├── bin/
+│   └── dsh-recruitment.mjs
 ├── skills/
 │   ├── recruitment/
 │   │   ├── SKILL.md
@@ -89,6 +135,7 @@ dsh-recruitment/
 - [x] 迁移招聘 View。
 - [x] 增加 `skillui/manifest.json`（workspace JSON 投影、命令和简历资源白名单）。
 - [x] 增加安装结构契约测试。
+- [x] 提供 `npx dsh-recruitment setup` 配置命令。
 - [x] 让 `dsh-skillui` 自动发现已安装 Skill 的 UI manifest。
 - [x] 接入工作区状态投影、简历资源和会话命令桥。
 - [ ] 在 DSH Desktop 中完成端到端测试。

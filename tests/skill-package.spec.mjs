@@ -8,6 +8,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const REQUIRED_FILES = [
   'package.json',
+  'bin/dsh-recruitment.mjs',
   'docs/dsh-mcp-chrome-setup.md',
   'skills/recruitment/SKILL.md',
   'skills/recruitment/skillui/manifest.json',
@@ -120,9 +121,14 @@ test('interactive choices use the DSH text selection protocol', () => {
 test('package metadata stays a plain Skill pack without a DSH plugin manifest', () => {
   const packageJson = JSON.parse(read('package.json'));
 
-  assert.equal(packageJson.name, 'dsh-recruitment-skill-pack');
-  assert.equal('dsh' in packageJson, false);
+  assert.equal(packageJson.name, 'dsh-recruitment');
+  assert.equal('private' in packageJson, false);
+  assert.deepEqual(packageJson.bin, {
+    'dsh-recruitment': './bin/dsh-recruitment.mjs'
+  });
+  assert.ok(packageJson.files.includes('bin'));
   assert.ok(packageJson.files.includes('skills'));
+  assert.equal('dsh' in packageJson, false);
   assert.equal(existsSync(resolve(ROOT, 'dsh.plugin.json')), false);
   assert.equal(existsSync(resolve(ROOT, 'cordis.patch.yml')), false);
 });
@@ -153,6 +159,8 @@ test('README documents npx skills as the recruitment installation path', () => {
   const readme = read('README.md');
 
   assert.match(readme, /npx skills add jaikensai888\/dsh-recruitment --all -g -y/u);
+  assert.match(readme, /npx dsh-recruitment setup/u);
+  assert.match(readme, /cordis\.patch\.yml/u);
   assert.doesNotMatch(readme, /dsh plugin --profile web add jaikensai888\/dsh-recruitment/u);
 });
 
@@ -165,7 +173,7 @@ test('browser instructions use the DSH-qualified Hangwin MCP tool namespace', ()
   }
 });
 
-test('documents the Hangwin mcp-chrome connection for the DSH web profile', () => {
+test('documents the Hangwin mcp-chrome connection for the DSH Desktop profile', () => {
   const readme = read('README.md');
   const setupGuide = read('docs/dsh-mcp-chrome-setup.md');
 
@@ -173,8 +181,10 @@ test('documents the Hangwin mcp-chrome connection for the DSH web profile', () =
   assert.match(setupGuide, /@deepseek-ai\/dsh-mcp-client/u);
   assert.match(setupGuide, /transport:\s*streamable-http/u);
   assert.match(setupGuide, /http:\/\/127\.0\.0\.1:12306\/mcp/u);
-  assert.match(setupGuide, /dsh plugin --profile web add/u);
-  assert.match(setupGuide, /dsh --profile web --dump-config/u);
+  assert.match(setupGuide, /profiles\/desktop\/cordis\.patch\.yml/u);
+  assert.match(setupGuide, /dsh plugin --profile desktop add/u);
+  assert.match(setupGuide, /dsh --profile desktop --dump-config/u);
+  assert.match(setupGuide, /--profile web/u);
   assert.match(setupGuide, /mcp__chrome__chrome_navigate/u);
 });
 
