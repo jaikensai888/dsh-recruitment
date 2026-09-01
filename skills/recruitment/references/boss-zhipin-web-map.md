@@ -22,8 +22,8 @@ lastVerified: 2026-06-12
 
 **操作步骤：**
 
-1. 使用 `mcp_chrome_chrome_navigate` 导航到企业端入口 `https://sao.zhipin.com/`
-2. 使用 `mcp_chrome_chrome_get_web_content` 获取页面文本内容
+1. 使用 `mcp__chrome__chrome_navigate` 导航到企业端入口 `https://sao.zhipin.com/`
+2. 使用 `mcp__chrome__chrome_get_web_content` 获取页面文本内容
 3. 检查页面中是否包含以下特征：
    - 登录表单、登录按钮
    - "请登录"关键词
@@ -45,23 +45,23 @@ lastVerified: 2026-06-12
 ### 推荐方式：关键词直链
 
 ```
-mcp_chrome_chrome_navigate → https://www.zhipin.com/web/chat/search?keyword={关键词}
+mcp__chrome__chrome_navigate → https://www.zhipin.com/web/chat/search?keyword={关键词}
 ```
 
 示例：搜索产品经理
 ```
-mcp_chrome_chrome_navigate → https://www.zhipin.com/web/chat/search?keyword=产品经理
+mcp__chrome__chrome_navigate → https://www.zhipin.com/web/chat/search?keyword=产品经理
 ```
 
-**为什么优先用直链：** 深度搜索页面的搜索输入框和筛选条件嵌入在 iframe 中。`chrome_get_web_content` 无法获取 iframe 内部内容，手动输入关键词不可靠。带关键词参数的 URL 跳过了 iframe 操作。
+**为什么优先用直链：** 深度搜索页面的搜索输入框和筛选条件嵌入在 iframe 中。`mcp__chrome__chrome_get_web_content` 无法获取 iframe 内部内容，手动输入关键词不可靠。带关键词参数的 URL 跳过了 iframe 操作。
 
 ### 备选方式：从企业端导航
 
 仅在直链方式失败时使用：
 
 1. 导航到 `https://sao.zhipin.com/`
-2. 使用 `mcp_chrome_chrome_read_page` 查找左侧菜单中的"深度搜索"链接
-3. 使用 `mcp_chrome_chrome_click_element` 点击
+2. 使用 `mcp__chrome__chrome_read_page` 查找左侧菜单中的"深度搜索"链接
+3. 使用 `mcp__chrome__chrome_click_element` 点击
 4. 等待页面加载，URL 应变为 `/web/chat/search`
 
 ### 搜索结果验证
@@ -80,7 +80,7 @@ mcp_chrome_chrome_navigate → https://www.zhipin.com/web/chat/search?keyword=�
 
 ### 4.1 从列表页提取基本信息
 
-使用 `mcp_chrome_chrome_get_web_content` 获取搜索结果页面的文本内容。
+使用 `mcp__chrome__chrome_get_web_content` 获取搜索结果页面的文本内容。
 
 **每位候选人的信息格式：**
 
@@ -106,19 +106,19 @@ mcp_chrome_chrome_navigate → https://www.zhipin.com/web/chat/search?keyword=�
 
 ### 4.2 打开候选人简历详情弹窗（Vue 方法调用）
 
-**重要：候选人卡片在 iframe 内（见 7.1 节），`chrome_click_element`、坐标点击、`chrome_computer` 均无法穿透 iframe 触发卡片点击事件。唯一可靠的方式是通过 `chrome_javascript` 调用卡片 Vue 组件的 `showResumeV2()` 方法。**
+**重要：候选人卡片在 iframe 内（见 7.1 节），`mcp__chrome__chrome_click_element`、坐标点击、`mcp__chrome__chrome_computer` 均无法穿透 iframe 触发卡片点击事件。唯一可靠的方式是通过 `mcp__chrome__chrome_javascript` 调用卡片 Vue 组件的 `showResumeV2()` 方法。**
 
 #### 前置条件
 
 - 页面已加载搜索结果（见第 3 节）
-- `chrome_javascript` 工具中的代码**必须使用 `return` 关键字**返回结果（否则返回 `undefined`）
+- `mcp__chrome__chrome_javascript` 工具中的代码**必须使用 `return` 关键字**返回结果（否则返回 `undefined`）
 
 #### 操作步骤
 
 **步骤 1：通过 JS 定位目标候选人卡片**
 
 ```
-chrome_javascript → {
+mcp__chrome__chrome_javascript → {
   code: "const iframe = document.querySelectorAll('iframe')[0];
          const doc = iframe.contentDocument;
          const cards = doc.querySelector('.card-list').children;
@@ -133,7 +133,7 @@ chrome_javascript → {
 **步骤 2：调用 Vue 组件打开简历弹窗**
 
 ```
-chrome_javascript → {
+mcp__chrome__chrome_javascript → {
   code: "const iframe = document.querySelectorAll('iframe')[0];
          const doc = iframe.contentDocument;
          const cards = doc.querySelector('.card-list').children;
@@ -154,7 +154,7 @@ chrome_javascript → {
 
 滚动简历截图时，必须滚动 `.resume-detail-wrap` 元素：
 ```
-chrome_javascript → {
+mcp__chrome__chrome_javascript → {
   code: "const wrap = document.querySelector('.dialog-wrap.active .resume-detail-wrap');
          wrap.scrollTo({ top: 1000, behavior: 'instant' });
          return 'scrolled to ' + wrap.scrollTop;"
@@ -163,7 +163,7 @@ chrome_javascript → {
 
 关闭弹窗：
 ```
-chrome_javascript → {
+mcp__chrome__chrome_javascript → {
   code: "const dialog = document.querySelector('.dialog-wrap.active');
          if (dialog) { dialog.querySelector('.boss-popup__close')?.click(); }
          return dialog ? 'closed' : 'no dialog'"
@@ -210,8 +210,8 @@ iframe（搜索结果）
 
 #### 为什么截图+坐标点击不可用
 
-- `chrome_computer` 的 `left_click` 坐标点击落在 `<iframe>` 元素上，不穿透到 iframe 内部
-- `chrome_read_page` 只能看到主页面侧边栏元素，看不到 iframe 内的候选人卡片
+- `mcp__chrome__chrome_computer` 的 `left_click` 坐标点击落在 `<iframe>` 元素上，不穿透到 iframe 内部
+- `mcp__chrome__chrome_read_page` 只能看到主页面侧边栏元素，看不到 iframe 内的候选人卡片
 - 直接用 `element.click()` 或 `dispatchEvent` 在 iframe 内的 `<a>` 元素上也无效（Vue 的事件处理不响应合成事件）
 
 #### 实际建议
@@ -229,17 +229,17 @@ iframe（搜索结果）
 如果页面已导航离开，重新导航回搜索页：
 
 ```
-mcp_chrome_chrome_navigate → https://www.zhipin.com/web/chat/search?keyword={关键词}
+mcp__chrome__chrome_navigate → https://www.zhipin.com/web/chat/search?keyword={关键词}
 ```
 
 ## 5. 加载更多候选人
 
 如果当前页面的候选人数量不够（每个岗位每个网站最多筛选 10 位）：
 
-1. 使用 `mcp_chrome_chrome_get_interactive_elements` 查找页面上的"加载更多"或"查看更多"按钮
-2. 使用 `mcp_chrome_chrome_click_element` 点击该按钮
+1. 使用 `mcp__chrome__chrome_get_interactive_elements` 查找页面上的"加载更多"或"查看更多"按钮
+2. 使用 `mcp__chrome__chrome_click_element` 点击该按钮
 3. 等待页面加载新内容
-4. 重新使用 `mcp_chrome_chrome_get_web_content` 获取更新后的候选人列表
+4. 重新使用 `mcp__chrome__chrome_get_web_content` 获取更新后的候选人列表
 
 **注意：** 不需要无限制加载。每个岗位每个网站最多筛选 10 位候选人。
 
@@ -247,7 +247,7 @@ mcp_chrome_chrome_navigate → https://www.zhipin.com/web/chat/search?keyword={�
 
 Boss 直聘导航过程中容易产生大量标签页。每次开始新搜索前：
 
-1. 使用 `mcp_chrome_get_windows_and_tabs` 获取所有标签页列表
+1. 使用 `mcp__chrome__get_windows_and_tabs` 获取所有标签页列表
 2. 识别 Boss 直聘相关的多余标签页
 3. 关闭不需要的标签页，只保留 1 个 Boss 直聘标签页
 
@@ -260,24 +260,24 @@ Boss 直聘导航过程中容易产生大量标签页。每次开始新搜索前
 深度搜索页面（`/web/chat/search`）的关键 UI 元素嵌入在 iframe 中，包括：搜索输入框、筛选条件、**以及候选人卡片列表**。
 
 **现象：**
-- `chrome_get_web_content` 能获取页面完整文本内容（包括 iframe 内的候选人信息）
-- `chrome_read_page` / `chrome_get_interactive_elements` 找不到 iframe 内的输入框和候选人卡片
-- `chrome_javascript` 通过 `iframe.contentDocument` 可以访问 iframe 内部 DOM（2026-05-23 实测确认可用）
-- `chrome_javascript` 读取 iframe 元素的 `innerHTML`、`src` 等属性时会被 MCP redaction 阻止（返回 `[BLOCKED: Cookie/query string data]`）
-- `chrome_javascript` 读取元素属性名、类名、`textContent` 长度等非敏感信息不被阻止
-- `chrome_javascript` 的代码**必须使用 `return` 关键字**，否则结果始终为 `undefined`
+- `mcp__chrome__chrome_get_web_content` 能获取页面完整文本内容（包括 iframe 内的候选人信息）
+- `mcp__chrome__chrome_read_page` / `mcp__chrome__chrome_get_interactive_elements` 找不到 iframe 内的输入框和候选人卡片
+- `mcp__chrome__chrome_javascript` 通过 `iframe.contentDocument` 可以访问 iframe 内部 DOM（2026-05-23 实测确认可用）
+- `mcp__chrome__chrome_javascript` 读取 iframe 元素的 `innerHTML`、`src` 等属性时会被 MCP redaction 阻止（返回 `[BLOCKED: Cookie/query string data]`）
+- `mcp__chrome__chrome_javascript` 读取元素属性名、类名、`textContent` 长度等非敏感信息不被阻止
+- `mcp__chrome__chrome_javascript` 的代码**必须使用 `return` 关键字**，否则结果始终为 `undefined`
 
 **实际影响：**
-- 无法通过 `chrome_click_element` + CSS 选择器直接点击候选人卡片
-- 无法通过坐标点击（`chrome_computer` left_click）穿透 iframe
+- 无法通过 `mcp__chrome__chrome_click_element` + CSS 选择器直接点击候选人卡片
+- 无法通过坐标点击（`mcp__chrome__chrome_computer` left_click）穿透 iframe
 - 无法在搜索页面修改筛选条件
-- `chrome_get_web_content` 获取的列表页文本内容正常可用
-- 可以通过 `chrome_javascript` + Vue 组件方法打开简历弹窗（见 4.2 节）
+- `mcp__chrome__chrome_get_web_content` 获取的列表页文本内容正常可用
+- 可以通过 `mcp__chrome__chrome_javascript` + Vue 组件方法打开简历弹窗（见 4.2 节）
 
 **推荐工作流（2026-05-23 验证更新）：**
 1. 使用带关键词参数的 URL 直链搜索（见第 3 节）
-2. 用 `chrome_get_web_content` 获取列表页文本（候选人摘要信息可以正常获取）
-3. 用 `chrome_javascript` 访问 iframe 内 DOM 定位候选人卡片（需 `return` 关键字）
+2. 用 `mcp__chrome__chrome_get_web_content` 获取列表页文本（候选人摘要信息可以正常获取）
+3. 用 `mcp__chrome__chrome_javascript` 访问 iframe 内 DOM 定位候选人卡片（需 `return` 关键字）
 4. 通过卡片 Vue 组件的 `handleShowResume()` 方法打开简历弹窗（见 4.2 节）
 5. 简历内容为 WASM+Canvas 渲染，无法提取文字（见 7.9 节），主要依赖列表页数据做筛选
 6. 保存候选人数据时，用 `write_file` 工具比 heredoc 写 JSON 更可靠，避免中文转义问题
@@ -324,13 +324,13 @@ Boss 直聘的 AI 深度搜索功能（`/web/chat/aiform`）会根据已发布�
 - 搜索结果来自已发布职位的自动匹配
 
 **数据提取：**
-- 使用 `mcp_chrome_chrome_get_web_content` 获取 `textContent=true` 即可拿到全部候选人信息
+- 使用 `mcp__chrome__chrome_get_web_content` 获取 `textContent=true` 即可拿到全部候选人信息
 - 每位候选人信息格式：`姓名 年龄 经验年限 学历 薪资期望 当前公司·职位 院校·专业 推荐理由`
 
 ### 7.6 招聘方入口
 
 招聘任务统一从企业端入口进入，无需从求职者首页切换身份：
-1. 使用 `mcp_chrome_chrome_navigate` 导航到 `https://sao.zhipin.com/`
+1. 使用 `mcp__chrome__chrome_navigate` 导航到 `https://sao.zhipin.com/`
 2. 如果已登录，直接进入招聘方界面（左侧导航栏显示"推荐牛人"、"深度搜索"等）
 3. 如果未登录，页面会重定向到登录页（见第 2 节）
 
@@ -355,8 +355,8 @@ Boss 直聘的简历详情弹窗内容通过 WASM（WebAssembly）渲染到 `<ca
 **现象：**
 - 简历弹窗内的 `<iframe>` body 中只有 `<div>`、`<canvas>`、`<script>` 三个标签
 - `textContent` 返回几乎为空（仅有工具栏按钮文字）
-- `chrome_get_web_content` 无法捕获弹窗内的简历文字内容
-- `chrome_javascript` 访问简历 iframe 的 `body.textContent` 被 MCP redaction 阻止
+- `mcp__chrome__chrome_get_web_content` 无法捕获弹窗内的简历文字内容
+- `mcp__chrome__chrome_javascript` 访问简历 iframe 的 `body.textContent` 被 MCP redaction 阻止
 
 **实际影响：**
 - 无法通过程序化方式提取简历详情文字
@@ -405,7 +405,7 @@ Boss 直聘的简历详情弹窗内容通过 WASM（WebAssembly）渲染到 `<ca
 
 ### 提取已发布岗位列表
 
-**方式一：`chrome_get_web_content` 获取文本内容**
+**方式一：`mcp__chrome__chrome_get_web_content` 获取文本内容**
 
 直接获取页面 textContent 即可拿到所有岗位信息，每页20个岗位。
 
@@ -418,7 +418,7 @@ Boss 直聘的简历详情弹窗内容通过 WASM（WebAssembly）渲染到 `<ca
 - `开放中`：岗位正在招聘
 - `待开放`：岗位暂停招聘
 
-**方式二：`chrome_javascript` 结构化提取**
+**方式二：`mcp__chrome__chrome_javascript` 结构化提取**
 
 ```javascript
 const iframe = document.querySelectorAll('iframe')[0];
@@ -497,7 +497,7 @@ jobCards.forEach(card => {
 ### 注意事项
 
 - 竞招岗位（"竞"标记）前面有"优惠"推广文字，解析时需跳过
-- 使用 `chrome_get_web_content` 的 textContent 是最简单可靠的提取方式
+- 使用 `mcp__chrome__chrome_get_web_content` 的 textContent 是最简单可靠的提取方式
 - iframe 与搜索页面共享同一访问方式（`iframe.contentDocument`）
 - 分页按钮在 iframe 内部操作，需通过 `iframe.contentDocument` 访问
 - 岗位ID提取方式需要浏览器实测确认（当前文档基于 2026-05-26 实测，岗位列表结构可能有变化）
@@ -542,7 +542,7 @@ iframe
 
 ### 提取候选人数据
 
-**使用 `chrome_get_web_content` 获取 textContent：**
+**使用 `mcp__chrome__chrome_get_web_content` 获取 textContent：**
 
 每位候选人信息格式：
 ```
@@ -560,7 +560,7 @@ iframe
 - 包含工作经历和教育经历
 - 每页约15位候选人
 
-**使用 `chrome_javascript` 结构化提取：**
+**使用 `mcp__chrome__chrome_javascript` 结构化提取：**
 
 ```javascript
 const iframe = document.querySelectorAll('iframe')[0];
@@ -622,7 +622,7 @@ closeBtn.click();
 1. 打开简历后，简历内容在 iframe 内部的 `.resume-item-content` 元素中（HTML 渲染，非 Canvas）
 2. 滚动该元素进行截图，每张截图前滚动约 800px
 3. 共需 5-7 张截图，覆盖完整简历内容
-4. `chrome_screenshot` 默认保存到 Downloads 目录，必须用 `mv` 移动到项目目录 `.dsh/data/recruitment/resumes/{candidateId}/{序号}.png`
+4. `mcp__chrome__chrome_screenshot` 默认保存到 Downloads 目录，必须用 `mv` 移动到项目目录 `.dsh/data/recruitment/resumes/{candidateId}/{序号}.png`
 5. 创建目录：`mkdir -p .dsh/data/recruitment/resumes/{candidateId}`
 
 ### 注意事项
@@ -642,7 +642,7 @@ closeBtn.click();
 
 | 步骤 | 操作 | 说明 |
 |------|------|------|
-| 1 | 导航到推荐牛人页面 | `mcp_chrome_chrome_navigate` → `https://www.zhipin.com/web/chat/recommend` |
+| 1 | 导航到推荐牛人页面 | `mcp__chrome__chrome_navigate` → `https://www.zhipin.com/web/chat/recommend` |
 | 2 | 等待 iframe 加载完成 | 页面内容在 iframe 中 |
 | 3 | 通过 JS 定位候选人卡片 | 访问 `iframe.contentDocument`，搜索 `.candidate-card-wrap` |
 | 4 | 点击"打招呼"按钮 | 选择器：`BUTTON.btn.btn-greet`，文本="打招呼" |
@@ -653,7 +653,7 @@ closeBtn.click();
 #### 步骤 1：导航到推荐牛人页面
 
 ```javascript
-mcp_chrome_chrome_navigate → https://www.zhipin.com/web/chat/recommend
+mcp__chrome__chrome_navigate → https://www.zhipin.com/web/chat/recommend
 ```
 
 #### 步骤 2：访问 iframe 内容
@@ -779,7 +779,7 @@ for (const card of cards) {
 
 ### 获取未读消息列表
 
-**使用 `chrome_get_web_content` 获取文本内容：**
+**使用 `mcp__chrome__chrome_get_web_content` 获取文本内容：**
 
 直接获取 textContent 即可拿到所有可见对话信息。
 
@@ -788,7 +788,7 @@ for (const card of cards) {
 {未读数} {时间} {姓名} {应聘岗位} {消息摘要}
 ```
 
-**使用 `chrome_javascript` 提取对话列表：**
+**使用 `mcp__chrome__chrome_javascript` 提取对话列表：**
 
 ```javascript
 const userList = document.querySelector('.user-list');
@@ -849,7 +849,7 @@ dialog.querySelector('.boss-popup__close')?.click();
 
 - 对话列表使用滚动加载（lazy loading），DOM 中只显示部分对话
 - 未读消息数量显示在对话者姓名旁边的 badge 中
-- `chrome_get_web_content` 的 textContent 可一次性获取所有可见对话
+- `mcp__chrome__chrome_get_web_content` 的 textContent 可一次性获取所有可见对话
 - 点击 `.geek-item` 直接在主页面操作（无 iframe 穿透问题）
 - 在线简历弹窗也在主页面（不在 iframe 中），截图无额外复杂度
 - 对话面板中的候选人信息足够做初步评估（姓名、年龄、经验、学历、工作经历）
@@ -867,7 +867,7 @@ dialog.querySelector('.boss-popup__close')?.click();
 1. **选中对话**：点击左侧 `.geek-item`，右侧面板显示聊天窗口
 2. **定位聊天输入框**：`#boss-chat-editor-input`（contenteditable `<div>`，类名 `boss-chat-editor-input`）
 3. **填入消息文本**：
-   - 使用 `chrome_javascript` 设置输入框内容：
+   - 使用 `mcp__chrome__chrome_javascript` 设置输入框内容：
    ```javascript
    const input = document.querySelector('#boss-chat-editor-input');
    input.textContent = '您好，感谢您的回复！我们会尽快给您反馈。';

@@ -19,7 +19,7 @@ description: "主动招聘子技能 — 多平台候选人搜索、评分、简�
 **前置条件：**
 - `positions.json` 中存在 `status: "active"` 的岗位
 - 岗位的 `platforms` 字段已填充（至少选了一个平台）
-- MCP-chrome 已连接（父技能已完成预检）
+- `hangwin/mcp-chrome` 已连接，并已由 DSH 注册为 `mcp__chrome__*`（父技能已完成预检）
 - **选择上下文：** 若由 Phase 0 工作台「继续找人」进入，已有用户选中的岗位子集与搜索规模；若直接由路由进入（无选择），按「全部 active 岗位 + 标准补充规模 10」处理（见 Step 1.0）
 
 **前置读取（每次执行前必须完成）：**
@@ -33,7 +33,7 @@ description: "主动招聘子技能 — 多平台候选人搜索、评分、简�
 - `browser`、`web_reader` — 不要使用内置浏览器工具
 - `curl`、`wget` — 不要通过终端访问网页
 
-**只使用 `mcp_chrome` 工具操作浏览器。**
+**只使用 `mcp__chrome__*` 工具操作浏览器。**
 
 **输出纪律：每条消息只输出一次内容，禁止重复。回复简洁，避免冗余。**
 
@@ -189,7 +189,7 @@ DSH Desktop 使用普通 Markdown 展示聊天选择，不解析旧版 `[OPTIONS
 3. 等待页面加载完成（等待简历内容元素出现）
 4. 滚动截图 5-7 张：
    ```
-   chrome_computer → screenshot → 保存到 .dsh/data/recruitment/resumes/{candidateId}/1.png
+   `mcp__chrome__chrome_computer` → screenshot → 保存到 `.dsh/data/recruitment/resumes/{candidateId}/1.png`
    滚动页面 → screenshot → 2.png
    ... 重复 5-7 次
    ```

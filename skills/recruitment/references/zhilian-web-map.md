@@ -530,7 +530,7 @@ sendBtn?.click();
 
 ### 岗位列表提取
 
-**方式一：`chrome_get_web_content` 获取文本内容**
+**方式一：`mcp__chrome__chrome_get_web_content` 获取文本内容**
 
 直接获取页面 textContent 即可拿到所有岗位信息。
 
@@ -539,7 +539,7 @@ sendBtn?.click();
 {岗位名称} [热门职位] {薪资范围} {经验要求} {城市-区域} {新招呼数} 新招呼 {发布者} {发布时间} ({下线倒计时}) 协作 分享 修改 下线 复制
 ```
 
-**方式二：`chrome_javascript` 结构化提取（推荐）**
+**方式二：`mcp__chrome__chrome_javascript` 结构化提取（推荐）**
 
 岗位卡片使用 Vue 组件，数据存储在父组件的 `$data.displayList` 数组中。
 
@@ -961,12 +961,12 @@ setKmSelectValue(3, 8000, '8千');
 通过 `handleControlClick()` 打开下拉 + 坐标点击选项：
 
 ```javascript
-// 1. 用 chrome_click_element 的 ref 点击 km-select input 打开下拉
-chrome_click_element({ref: 'ref_13'}); // 学历 input
+// 1. 用 mcp__chrome__chrome_click_element 的 ref 点击 km-select input 打开下拉
+mcp__chrome__chrome_click_element({ref: 'ref_13'}); // 学历 input
 // 2. 等待下拉出现
 wait(1 second);
 // 3. 通过坐标精确点击选项
-chrome_click_element({coordinates: {x: 600, y: 728}}); // "本科"的坐标
+mcp__chrome__chrome_click_element({coordinates: {x: 600, y: 728}}); // "本科"的坐标
 ```
 
 **⚠️ 方法 B 的限制：**
@@ -1239,7 +1239,7 @@ publishBtn?.click();
 
 ### 注意事项
 
-1. **发布按钮无法程序触发**：`/app/job` 页面的"发布职位"按钮（`.job-status-bar__publish`）通过 Vue router 跳转，程序化点击（`.click()` / dispatchEvent / chrome_click_element）均无法触发跳转。**必须使用直接导航 URL 或让用户手动点击。**
+1. **发布按钮无法程序触发**：`/app/job` 页面的"发布职位"按钮（`.job-status-bar__publish`）通过 Vue router 跳转，程序化点击（`.click()` / dispatchEvent / mcp__chrome__chrome_click_element）均无法触发跳转。**必须使用直接导航 URL 或让用户手动点击。**
 2. **下拉组件无法程序展开**：`km-select` 组件的下拉面板通过 teleport 渲染到 body，程序点击无法可靠触发。**推荐通过 Vue 数据模型直接赋值**（见上方"Vue 数据模型"章节）。
 3. **发布后需审核**：岗位发布后需要审核，审核通过后才会变为"在线中"（`state: "RELEASED"`）状态。
 4. **可上线职位数限制**：发布前检查 `.job-quota-info` 中的可上线数。

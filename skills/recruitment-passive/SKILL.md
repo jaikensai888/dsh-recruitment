@@ -35,7 +35,7 @@ description: "被动招聘子技能 — 用户手动触发多平台未读消息�
 **前置条件：**
 - `positions.json` 中存在 `status: "active"` 的岗位
 - 岗位的 `platforms` 字段已填充（至少选了一个平台）
-- MCP-chrome 已连接（父技能已完成预检）
+- `hangwin/mcp-chrome` 已连接，并已由 DSH 注册为 `mcp__chrome__*`（父技能已完成预检）
 
 **前置读取（每次执行前必须完成）：**
 1. 读取 `../recruitment/references/data-schema.md` — 了解 positions.json / candidates.json 的 schema、字段、去重规则
@@ -48,7 +48,7 @@ description: "被动招聘子技能 — 用户手动触发多平台未读消息�
 - `browser`、`web_reader` — 不要使用内置浏览器工具
 - `curl`、`wget` — 不要通过终端访问网页
 
-**只使用 `mcp_chrome` 工具操作浏览器。**
+**只使用 `mcp__chrome__*` 工具操作浏览器。**
 
 **输出纪律：每条消息只输出一次内容，禁止重复。回复简洁，避免冗余。**
 

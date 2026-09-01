@@ -8,6 +8,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const REQUIRED_FILES = [
   'package.json',
+  'docs/dsh-mcp-chrome-setup.md',
   'skills/recruitment/SKILL.md',
   'skills/recruitment/skillui/manifest.json',
   'skills/recruitment/views/index.html',
@@ -22,6 +23,16 @@ const REQUIRED_FILES = [
   'skills/recruitment-active/SKILL.md',
   'skills/recruitment-passive/SKILL.md',
   'skills/recruitment-comm/SKILL.md',
+];
+
+const BROWSER_RESOURCES = [
+  'skills/recruitment/SKILL.md',
+  'skills/recruitment-active/SKILL.md',
+  'skills/recruitment-passive/SKILL.md',
+  'skills/recruitment-comm/SKILL.md',
+  'skills/recruitment/references/boss-zhipin-web-map.md',
+  'skills/recruitment/references/zhilian-web-map.md',
+  'skills/recruitment/references/qiancheng-web-map.md'
 ];
 
 function read(relativePath) {
@@ -142,7 +153,29 @@ test('README documents npx skills as the recruitment installation path', () => {
   const readme = read('README.md');
 
   assert.match(readme, /npx skills add jaikensai888\/dsh-recruitment --all -g -y/u);
-  assert.doesNotMatch(readme, /dsh plugin --profile/u);
+  assert.doesNotMatch(readme, /dsh plugin --profile web add jaikensai888\/dsh-recruitment/u);
+});
+
+test('browser instructions use the DSH-qualified Hangwin MCP tool namespace', () => {
+  for (const relativePath of BROWSER_RESOURCES) {
+    const content = read(relativePath);
+
+    assert.doesNotMatch(content, /mcp_chrome/u, relativePath);
+    assert.match(content, /mcp__chrome__/u, relativePath);
+  }
+});
+
+test('documents the Hangwin mcp-chrome connection for the DSH web profile', () => {
+  const readme = read('README.md');
+  const setupGuide = read('docs/dsh-mcp-chrome-setup.md');
+
+  assert.match(readme, /dsh-mcp-chrome-setup\.md/u);
+  assert.match(setupGuide, /@deepseek-ai\/dsh-mcp-client/u);
+  assert.match(setupGuide, /transport:\s*streamable-http/u);
+  assert.match(setupGuide, /http:\/\/127\.0\.0\.1:12306\/mcp/u);
+  assert.match(setupGuide, /dsh plugin --profile web add/u);
+  assert.match(setupGuide, /dsh --profile web --dump-config/u);
+  assert.match(setupGuide, /mcp__chrome__chrome_navigate/u);
 });
 
 test('runtime recruitment data is not included in the distributable tree', () => {

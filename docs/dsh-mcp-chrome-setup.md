@@ -1,0 +1,112 @@
+# 在 DSH 中接入现有 `hangwin/mcp-chrome`
+
+本 Skill 包继续使用现有的 `hangwin/mcp-chrome`。它负责连接当前 Chrome、保留招聘平台登录状态并提供浏览器工具；DSH 只负责通过 `@deepseek-ai/dsh-mcp-client` 将这些工具注册到当前 Profile。
+
+## 1. 准备 `mcp-chrome`
+
+如果本机还没有安装 bridge：
+
+```bash
+npm install -g mcp-chrome-bridge
+mcp-chrome-bridge register
+```
+
+然后在 Chrome 中加载 `hangwin/mcp-chrome` 扩展，点击扩展里的 Connect。默认 MCP 地址为：
+
+```text
+http://127.0.0.1:12306/mcp
+```
+
+`hangwin/mcp-chrome` 当前推荐使用 Streamable HTTP，并且直接操作现有 Chrome 的标签页和登录状态。详见[上游项目文档](https://github.com/hangwin/mcp-chrome)。
+
+测试 DSH 时，先停止会占用同一个 MCP 连接的 Hermes Gateway 或其他 MCP 客户端，避免旧 bridge 的单连接锁定问题。
+
+## 2. 确认 DSH MCP Client
+
+先查看 DSH 版本：
+
+```bash
+dsh --version
+```
+
+DSH 通常已经携带 `@deepseek-ai/dsh-mcp-client`。如果启动时提示无法解析该包，再安装与 DSH 完全相同的版本：
+
+```bash
+dsh plugin --profile web add @deepseek-ai/dsh-mcp-client@<与 dsh --version 相同的版本>
+```
+
+不要直接安装不匹配的 `latest`，避免 Profile 依赖版本冲突。
+
+## 3. 配置 Web Profile
+
+编辑当前 DSH 的 Web Profile 配置文件：
+
+```text
+$DSH_HOME/profiles/web/cordis.patch.yml
+```
+
+Windows 下如果没有设置 `DSH_HOME`，通常对应：
+
+```text
+C:\Users\<用户名>\.dsh\profiles\web\cordis.patch.yml
+```
+
+不要覆盖原文件，只在现有内容末尾追加：
+
+```yaml
+- insert:
+    - id: mcp-chrome-hangwin
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: chrome
+        transport: streamable-http
+        url: http://127.0.0.1:12306/mcp
+        toolCallTimeoutMs: 120000
+        failOnStartupError: false
+```
+
+配置生效后，DSH 会把上游工具注册为 `mcp__chrome__*`，例如：
+
+```text
+mcp__chrome__get_windows_and_tabs
+mcp__chrome__chrome_navigate
+mcp__chrome__chrome_get_web_content
+mcp__chrome__chrome_read_page
+mcp__chrome__chrome_click_element
+mcp__chrome__chrome_fill_or_select
+mcp__chrome__chrome_computer
+mcp__chrome__chrome_screenshot
+mcp__chrome__chrome_keyboard
+```
+
+## 4. 检查配置并重启 DSH
+
+先检查 Profile 配置树：
+
+```bash
+dsh --profile web --dump-config
+```
+
+确认输出中存在 `mcp-chrome-hangwin` 后，重启 DSH Desktop。新增 MCP 行在宿主重启后最可靠地生效。
+
+新建一个 DSH 会话，先执行只读验证：
+
+```text
+列出当前可用的 mcp__chrome__ 浏览器工具，并读取当前 Chrome 的窗口和标签页。
+```
+
+招聘 Skill 的安装仍然是：
+
+```bash
+npx skills add jaikensai888/dsh-recruitment --all -g -y
+```
+
+`npx skills add` 安装招聘流程；Profile 中的 MCP 配置提供浏览器能力，两者职责不同。
+
+## 5. 兼容性注意事项
+
+- 招聘 Skill 中必须使用完整的 `mcp__chrome__*` 工具名，不能继续使用 Hermes 的 `mcp_chrome_*` 名称。
+- `chrome_get_interactive_elements` 在上游文档中已标记为兼容保留工具，优先使用 `chrome_read_page`。
+- Boss 直聘流程依赖 iframe 和页面脚本。`chrome_javascript` 是否存在取决于当前 `mcp-chrome` 版本；在执行搜索、发送消息或发布岗位前，先确认实际工具列表中存在对应脚本能力。
+- 简历、Cookie 和聊天内容会经过浏览器 MCP 进入会话上下文。建议使用招聘专用 Chrome 窗口，并避免同时打开无关敏感页面。
+- `dsh-skillui` 不直接连接 Chrome；View 的按钮先回传到当前 DSH 会话，再由招聘 Skill 调用 `mcp__chrome__*`。

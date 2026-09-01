@@ -87,7 +87,7 @@ lastVerified: [待探索]
 
 前程无忧导航过程中可能产生多个标签页。每次开始新搜索前：
 
-1. 使用 `mcp_chrome_get_windows_and_tabs` 获取所有标签页列表
+1. 使用 `mcp__chrome__get_windows_and_tabs` 获取所有标签页列表
 2. 识别前程无忧相关的多余标签页
 3. 关闭不需要的标签页，只保留 1 个前程无忧标签页
 

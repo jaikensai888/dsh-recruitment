@@ -17,7 +17,7 @@ description: "沟通管理子技能 — 候选人对话查询、跟进消息、�
 
 **前置条件：**
 - `.dsh/data/recruitment/candidates.json` 中已有候选人数据
-- MCP-chrome 已连接（发送消息时需要）
+- `hangwin/mcp-chrome` 已连接，并已由 DSH 注册为 `mcp__chrome__*`（发送消息时需要）
 
 **前置读取（每次执行前必须完成）：**
 1. 读取 `../recruitment/references/data-schema.md` — 了解候选人状态流转规则
@@ -30,7 +30,7 @@ description: "沟通管理子技能 — 候选人对话查询、跟进消息、�
 - `browser`、`web_reader` — 不要使用内置浏览器工具
 - `curl`、`wget` — 不要通过终端访问网页
 
-**发送消息时只使用 `mcp_chrome` 工具操作浏览器。**
+**发送消息时只使用 `mcp__chrome__*` 工具操作浏览器。**
 
 **输出纪律：每条消息只输出一次内容，禁止重复。回复简洁，避免冗余。**
 

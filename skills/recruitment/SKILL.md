@@ -22,9 +22,9 @@ triggers:
 - `browser`、`web_reader` — 不要使用内置浏览器工具
 - `curl`、`wget` — 不要通过终端访问网页
 
-**例外：** 简历截图流程中，允许使用 `chrome_computer` 和 `chrome_javascript` 进行简历操作和截图保存。
+**例外：** 简历截图流程中，允许使用 `mcp__chrome__chrome_computer` 和 `mcp__chrome__chrome_javascript` 进行简历操作和截图保存。
 
-**只使用 `mcp_chrome` 工具操作浏览器。**
+**只使用 `mcp__chrome__*` 工具操作浏览器。** 这些工具由 DSH Profile 中的 `@deepseek-ai/dsh-mcp-client` 连接现有 `hangwin/mcp-chrome` 提供。
 
 **输出纪律：每条消息只输出一次内容，禁止重复。回复简洁，避免冗余。**
 
@@ -82,7 +82,7 @@ DSH Desktop 不解析旧版 `[OPTIONS:...]` 标记。所有需要用户选择的
 
 **当用户意图是删除/清空/重置所有招聘任务或数据时（关键词：删除、清空、重置、删除任务、清空岗位、清空候选人、"删除「招聘任务」的所有任务数据" 等），必须立即执行本节，且是路由的第一优先级——优先于任何子技能路由与 Phase 流程。**
 
-执行步骤（用 Write 工具，禁止用 mcp_chrome / curl）：
+执行步骤（用 Write 工具，禁止用 `mcp__chrome__*` / curl）：
 1. 停止所有正在进行的操作，不要继续搜索/沟通/同步。
 2. 将以下两个文件**整体写入空数组 `[]`**（由 DSH Host 配置数据根目录提供；当前默认相对于项目根目录为 `.dsh/data/recruitment/`，写作 `.dsh/data/recruitment/positions.json`、`.dsh/data/recruitment/candidates.json`）：
    - `.dsh/data/recruitment/positions.json`
@@ -262,16 +262,11 @@ DSH Desktop 不解析旧版 `[OPTIONS:...]` 标记。所有需要用户选择的
 
 **开始浏览器操作前必须执行。**
 
-1. 调用 `mcp_chrome_get_windows_and_tabs`
+1. 调用 `mcp__chrome__get_windows_and_tabs`
 2. 成功 → Step 6
-3. 失败 → 自动修复：
-   - 检查 instructions 中「运行环境 → 当前引擎」
-   - Linux/macOS + hermes → `bash scripts/mcp-chrome.sh switch hermes`
-   - Linux/macOS + claude-sdk → `bash scripts/mcp-chrome.sh switch claude`
-   - Windows + hermes → `powershell -File scripts/mcp-chrome.ps1 switch hermes`
-   - Windows + claude-sdk → `powershell -File scripts/mcp-chrome.ps1 switch claude`
-4. 等待 ~10s，重试 `get_windows_and_tabs`
-5. 仍然失败 → 停止，报告用户手动检查
+3. 失败 → 停止浏览器操作，报告用户检查 Chrome 扩展是否已 Connect、`mcp-chrome-bridge` 是否运行，以及 DSH Profile 是否已重启。
+4. 用户确认修复后，再次调用 `mcp__chrome__get_windows_and_tabs`
+5. 仍然失败 → 停止，报告具体错误，不执行搜索、发送消息或发布岗位
 
 **关键：最多消耗 3 turn（预检 + 修复 + 重试），防止后续无效 tool call 浪费预算。**
 
@@ -311,12 +306,12 @@ DSH Desktop 不解析旧版 `[OPTIONS:...]` 标记。所有需要用户选择的
 5. 写入 positions.json
 
 **Boss直聘提取方法（详见 web-map Section 8）：**
-- 使用 `chrome_javascript` 访问 `iframe.contentDocument`
+- 使用 `mcp__chrome__chrome_javascript` 访问 `iframe.contentDocument`
 - 过滤 `<li>` 中包含 `开放中` 的卡片
 - 正则解析：`/(?:^|\n)\s*([^\n]*?)\s+(竞|普)\s+(\S+)\s+(\S+)\s+(\S+)\s+([\d-]+K)\s+(全职|兼职)/`
 
 **智联招聘提取方法（详见 web-map Section 10）：**
-- 使用 `chrome_javascript` 访问 Vue 组件数据
+- 使用 `mcp__chrome__chrome_javascript` 访问 Vue 组件数据
 - 通过 `.job-item` 的 `__vue__` 实例访问 `$parent.$data.displayList`
 - 过滤 `state === "RELEASED"`
 - 使用 `compoundJobId` 作为 `platformJobIds.zhilian`
