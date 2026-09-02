@@ -15,7 +15,7 @@
     "README.md"
   ],
   "scripts": {
-    "test": "node --test tests/skill-package.spec.mjs tests/dsh-recruitment-cli.spec.mjs"
+    "test": "node --test tests/skill-package.spec.mjs tests/dsh-recruitment-cli.spec.mjs tests/recruitment-view.spec.mjs"
   },
   "engines": {
     "node": ">=20"
