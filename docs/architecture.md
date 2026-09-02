@@ -213,6 +213,14 @@ DSH Profile 安装脚本
 
 DSH Plugin 管理命令只适用于安装或更新 `dsh-skillui` 这样的基础插件，不适用于每个招聘 Skill。
 
+如果希望安装招聘 Skill 后同时准备浏览器 bridge，可以执行：
+
+```bash
+npx dsh-recruitment setup --ensure-mcp-chrome
+```
+
+该命令只在显式传入选项时检测并安装 `mcp-chrome-bridge`，然后更新 DSH Profile；Chrome 扩展的加载和 Connect 仍由用户完成。
+
 ## 9. 迁移阶段
 
 ### Phase 1：标准 Skill 包

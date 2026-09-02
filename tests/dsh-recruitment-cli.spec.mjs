@@ -5,6 +5,9 @@ import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import * as cli from '../bin/dsh-recruitment.mjs';
+
+const { parseArgs } = cli;
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const BIN = resolve(ROOT, 'bin/dsh-recruitment.mjs');
@@ -115,4 +118,76 @@ test('setup supports a non-default profile', () => {
     assert.equal(existsSync(configPath(dshHome, 'web')), true);
     assert.equal(existsSync(configPath(dshHome, 'desktop')), false);
   });
+});
+
+test('setup parses the opt-in mcp-chrome ensure flag', () => {
+  assert.equal(parseArgs(['setup']).ensureMcpChrome, false);
+  assert.equal(parseArgs(['setup', '--ensure-mcp-chrome']).ensureMcpChrome, true);
+});
+
+test('ensureMcpChrome skips installation when the bridge is already available', () => {
+  const calls = [];
+  const messages = [];
+  const result = cli.ensureMcpChrome({
+    runCommand(command, args) {
+      calls.push([command, ...args]);
+      return { status: 0, stdout: 'mcp-chrome-bridge 1.0.31\n', stderr: '' };
+    },
+    log(message) {
+      messages.push(message);
+    }
+  });
+
+  assert.deepEqual(calls, [['mcp-chrome-bridge', '--version']]);
+  assert.deepEqual(result, { installed: true, installedNow: false, version: 'mcp-chrome-bridge 1.0.31' });
+  assert.match(messages.join('\n'), /已检测到 mcp-chrome-bridge/u);
+});
+
+test('ensureMcpChrome installs and registers a missing bridge', () => {
+  const calls = [];
+  const messages = [];
+  let versionChecks = 0;
+  const result = cli.ensureMcpChrome({
+    runCommand(command, args) {
+      calls.push([command, ...args]);
+      if (command === 'mcp-chrome-bridge' && args[0] === '--version') {
+        versionChecks += 1;
+        if (versionChecks === 1) {
+          return { status: null, stdout: '', stderr: '', error: new Error('command not found') };
+        }
+        return { status: 0, stdout: 'mcp-chrome-bridge 1.0.31\n', stderr: '' };
+      }
+      return { status: 0, stdout: '', stderr: '' };
+    },
+    log(message) {
+      messages.push(message);
+    }
+  });
+
+  assert.deepEqual(calls, [
+    ['mcp-chrome-bridge', '--version'],
+    ['npm', 'install', '--global', 'mcp-chrome-bridge'],
+    ['mcp-chrome-bridge', 'register'],
+    ['mcp-chrome-bridge', '--version']
+  ]);
+  assert.deepEqual(result, { installed: true, installedNow: true, version: 'mcp-chrome-bridge 1.0.31' });
+  assert.match(messages.join('\n'), /未检测到.*正在安装/u);
+});
+
+test('ensureMcpChrome reports a failed bridge installation', () => {
+  let callCount = 0;
+
+  assert.throws(
+    () => cli.ensureMcpChrome({
+      runCommand() {
+        callCount += 1;
+        if (callCount === 1) {
+          return { status: null, stdout: '', stderr: '', error: new Error('command not found') };
+        }
+        return { status: 1, stdout: '', stderr: 'EACCES: permission denied' };
+      },
+      log() {}
+    }),
+    /安装 mcp-chrome-bridge 失败.*EACCES/u
+  );
 });

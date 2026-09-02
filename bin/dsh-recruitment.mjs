@@ -7,12 +7,14 @@ import {
   readFileSync,
   writeFileSync
 } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const DEFAULT_PROFILE = 'desktop';
 export const MANAGED_ID = 'mcp-chrome-hangwin';
+export const MCP_CHROME_BRIDGE = 'mcp-chrome-bridge';
 
 const MANAGED_ENTRY_LINES = [
   '- insert:',
@@ -40,10 +42,68 @@ function nextOptionValue(argv, index, option) {
   return value;
 }
 
+function runCommandSync(command, args, options = {}) {
+  return spawnSync(command, args, {
+    encoding: 'utf8',
+    shell: process.platform === 'win32',
+    ...options
+  });
+}
+
+function commandSucceeded(result) {
+  return result?.status === 0 && !result?.error;
+}
+
+function commandOutput(result) {
+  return [result?.stdout, result?.stderr]
+    .filter((value) => typeof value === 'string' && value.trim())
+    .join('\n')
+    .trim();
+}
+
+function commandFailure(result, fallback) {
+  return commandOutput(result) || result?.error?.message || fallback;
+}
+
+function commandVersion(result) {
+  return commandOutput(result).split(/\r?\n/u).find(Boolean) || '版本未知';
+}
+
+export function ensureMcpChrome({ runCommand = runCommandSync, log = console.log } = {}) {
+  const check = runCommand(MCP_CHROME_BRIDGE, ['--version'], { stdio: 'pipe' });
+
+  if (commandSucceeded(check)) {
+    const version = commandVersion(check);
+    log(`已检测到 ${MCP_CHROME_BRIDGE}: ${version}`);
+    return { installed: true, installedNow: false, version };
+  }
+
+  log(`未检测到 ${MCP_CHROME_BRIDGE}，正在安装...`);
+  const install = runCommand('npm', ['install', '--global', MCP_CHROME_BRIDGE], { stdio: 'inherit' });
+  if (!commandSucceeded(install)) {
+    throw new Error(`安装 ${MCP_CHROME_BRIDGE} 失败: ${commandFailure(install, 'npm install 返回非零状态')}`);
+  }
+
+  const register = runCommand(MCP_CHROME_BRIDGE, ['register'], { stdio: 'inherit' });
+  if (!commandSucceeded(register)) {
+    throw new Error(`注册 ${MCP_CHROME_BRIDGE} 失败: ${commandFailure(register, 'register 返回非零状态')}`);
+  }
+
+  const verify = runCommand(MCP_CHROME_BRIDGE, ['--version'], { stdio: 'pipe' });
+  if (!commandSucceeded(verify)) {
+    throw new Error(`安装 ${MCP_CHROME_BRIDGE} 后仍无法执行版本检查: ${commandFailure(verify, '命令不可用')}`);
+  }
+
+  const version = commandVersion(verify);
+  log(`已安装并注册 ${MCP_CHROME_BRIDGE}: ${version}`);
+  return { installed: true, installedNow: true, version };
+}
+
 export function parseArgs(argv) {
   let command = null;
   let profile = DEFAULT_PROFILE;
   let dshHome = process.env.DSH_HOME || join(homedir(), '.dsh');
+  let ensureMcpChromeFlag = false;
   let help = false;
 
   for (let index = 0; index < argv.length; index += 1) {
@@ -75,6 +135,11 @@ export function parseArgs(argv) {
       continue;
     }
 
+    if (arg === '--ensure-mcp-chrome') {
+      ensureMcpChromeFlag = true;
+      continue;
+    }
+
     throw new Error(`未知参数: ${arg}`);
   }
 
@@ -86,6 +151,7 @@ export function parseArgs(argv) {
     command,
     profile,
     dshHome: resolve(dshHome),
+    ensureMcpChrome: ensureMcpChromeFlag,
     help
   };
 }
@@ -166,10 +232,11 @@ export function ensureMcpConfig(filePath) {
 
 function printHelp() {
   console.log(`用法:
-  dsh-recruitment setup [--profile <name>] [--dsh-home <path>]
+  dsh-recruitment setup [--profile <name>] [--dsh-home <path>] [--ensure-mcp-chrome]
 
 作用:
-  配置 DSH Profile 使用现有 hangwin/mcp-chrome Bridge。
+  配置 DSH Profile 使用 hangwin/mcp-chrome Bridge。
+  --ensure-mcp-chrome 会在缺少 bridge 时执行 npm 全局安装并注册 Native Messaging。
 
 默认值:
   Profile: desktop
@@ -186,6 +253,13 @@ export function main(argv = process.argv.slice(2)) {
 
   if (options.command !== 'setup') {
     throw new Error(`不支持的命令: ${options.command}`);
+  }
+
+  if (options.ensureMcpChrome) {
+    const bridge = ensureMcpChrome();
+    if (bridge.installedNow) {
+      console.log('请继续在 Chrome 中加载 mcp-chrome 扩展，并点击 Connect。');
+    }
   }
 
   const configPath = resolveConfigPath(options);

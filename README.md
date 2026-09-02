@@ -12,15 +12,15 @@
 
 ```bash
 npx skills add jaikensai888/dsh-recruitment --all -g -y
-npx dsh-recruitment setup
+npx dsh-recruitment setup --ensure-mcp-chrome
 ```
 
 两条命令的职责不同：
 
 - `npx skills add ...` 安装 `recruitment` 及其子 Skill、references 和 Skill UI 文件。
-- `npx dsh-recruitment setup` 为 DSH Desktop 的 `desktop` Profile 写入 `mcp-chrome` 配置，使招聘 Skill 可以调用 `mcp__chrome__*` 工具。
+- `npx dsh-recruitment setup --ensure-mcp-chrome` 先检测 `mcp-chrome-bridge`；缺少时执行全局 npm 安装和 Native Messaging 注册，然后为 DSH Desktop 的 `desktop` Profile 写入 `mcp-chrome` 配置。
 
-`setup` 默认操作 `~/.dsh/profiles/desktop/cordis.patch.yml`，会保留其他顶层配置，并在修改已有文件前创建 `.bak` 备份。它不会安装 `dsh-skillui`、Chrome 扩展或 `mcp-chrome` bridge，也不需要执行 `dsh plugin`。
+`setup` 默认操作 `~/.dsh/profiles/desktop/cordis.patch.yml`，会保留其他顶层配置，并在修改已有文件前创建 `.bak` 备份。普通 `setup` 不安装外部依赖；只有显式传入 `--ensure-mcp-chrome` 才会在缺少 bridge 时执行 `npm install -g mcp-chrome-bridge` 和 `mcp-chrome-bridge register`。它不会自动加载 Chrome 扩展或点击 Connect，也不需要执行 `dsh plugin`。
 
 如果使用其他 Profile：
 
@@ -45,7 +45,7 @@ npm install -g mcp-chrome-bridge
 mcp-chrome-bridge register
 ```
 
-然后将 `@deepseek-ai/dsh-mcp-client` 的 Streamable HTTP 配置追加到 DSH Desktop 的 `desktop` Profile，并重启 DSH Desktop。推荐直接运行上面的 `npx dsh-recruitment setup`；完整配置、手动配置、版本检查和验证命令见 [`docs/dsh-mcp-chrome-setup.md`](docs/dsh-mcp-chrome-setup.md)。
+然后将 `@deepseek-ai/dsh-mcp-client` 的 Streamable HTTP 配置追加到 DSH Desktop 的 `desktop` Profile，并重启 DSH Desktop。推荐直接运行上面的 `npx dsh-recruitment setup --ensure-mcp-chrome`；完整配置、手动配置、版本检查和验证命令见 [`docs/dsh-mcp-chrome-setup.md`](docs/dsh-mcp-chrome-setup.md)。
 
 DSH 接入后，招聘 Skill 使用 `mcp__chrome__*` 工具名；`npx skills add` 仍然只负责安装招聘 Skill，不负责安装 DSH Profile 能力。
 

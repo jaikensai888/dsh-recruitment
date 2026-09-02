@@ -47,8 +47,16 @@ dsh plugin --profile desktop add @deepseek-ai/dsh-mcp-client@<与 dsh --version 
 
 ```bash
 npx skills add jaikensai888/dsh-recruitment --all -g -y
-npx dsh-recruitment setup
+npx dsh-recruitment setup --ensure-mcp-chrome
 ```
+
+传入 `--ensure-mcp-chrome` 后，命令会先执行 `mcp-chrome-bridge --version` 检测：
+
+- 已安装：跳过 npm 安装，继续写入 DSH Profile 配置。
+- 未安装：执行 `npm install --global mcp-chrome-bridge`，再执行 `mcp-chrome-bridge register`。
+- 安装完成后：重新检查 bridge 版本；如果 Chrome 扩展尚未加载或未 Connect，命令会提示继续完成浏览器端操作。
+
+该选项是显式 opt-in，不会被普通 `setup` 默认触发。Chrome 扩展仍需按上游文档在 `chrome://extensions/` 中加载并点击 Connect。
 
 命令默认写入：
 
@@ -62,7 +70,7 @@ Windows 下如果没有设置 `DSH_HOME`，通常对应：
 C:\Users\<用户名>\.dsh\profiles\desktop\cordis.patch.yml
 ```
 
-`setup` 会保留其他顶层 patch，更新已有的 `mcp-chrome-hangwin` 条目，并在修改前创建 `cordis.patch.yml.bak`。它只配置 DSH，不会安装 Chrome 扩展、bridge 或 `dsh-skillui`。
+`setup` 会保留其他顶层 patch，更新已有的 `mcp-chrome-hangwin` 条目，并在修改前创建 `cordis.patch.yml.bak`。不传 `--ensure-mcp-chrome` 时它只配置 DSH；传入该选项后才会检测并安装 bridge。它仍不会自动安装 Chrome 扩展或 `dsh-skillui`。
 
 如果要配置 Web Profile，显式指定：
 

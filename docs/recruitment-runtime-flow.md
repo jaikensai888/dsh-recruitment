@@ -7,6 +7,7 @@ sequenceDiagram
     autonumber
     participant User as 用户
     participant CLI as skills CLI
+    participant Setup as dsh-recruitment CLI
     participant Root as 用户 Skill 根目录
     participant DSH as DSH Skill Provider
     participant Runtime as dsh-skillui Runtime
@@ -14,6 +15,12 @@ sequenceDiagram
 
     User->>CLI: npx skills add ... --all -g -y
     CLI->>Root: 安装 recruitment 和子 Skill
+    opt 需要自动准备 Chrome MCP
+        User->>Setup: npx dsh-recruitment setup --ensure-mcp-chrome
+        Setup->>Setup: 检测 mcp-chrome-bridge
+        Setup->>Setup: 缺少时 npm install + register
+        Setup->>DSH: 写入 desktop Profile 配置
+    end
     DSH->>Root: 扫描 SKILL.md
     DSH->>DSH: 建立 Skill 注册信息
     Runtime->>Root: 启动时查找 skillui/manifest.json
